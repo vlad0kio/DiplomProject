@@ -1,0 +1,112 @@
+{% extends base_template %}
+
+{% block title %}Техподдержка — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="woody-page-wide" style="max-width: 720px; margin: 0 auto;">
+    <div class="woody-panel woody-chat-main" style="min-height: 70vh; display: flex; flex-direction: column;">
+        <div class="woody-chat-header">
+            <a href="{% url 'feed' %}" class="woody-back-link woody-back-link--inline">
+                <span class="woody-back-link__arrow" aria-hidden="true">←</span>
+                На главную
+            </a>
+            <div class="woody-avatar woody-avatar-md" style="background: var(--primary-light); color: var(--primary-dark); font-size: 18px;">?</div>
+            <div>
+                <h2>Техподдержка Woody</h2>
+                <p>Задайте вопрос — мы ответим в этом чате</p>
+            </div>
+        </div>
+        <div class="woody-chat-messages" id="support-messages" data-conversation-id="{{ conversation.id }}">
+            {% for message in chat_messages %}
+            <div class="woody-message {% if message.sender_type == 'client' %}woody-message-own{% else %}woody-message-other{% endif %}"
+                 data-message-id="{{ message.id }}">
+                <div class="woody-message-inner">
+                    <div class="woody-message-bubble">
+                        <p class="woody-message-text">{{ message.text|linebreaksbr }}</p>
+                        <div class="woody-message-meta">
+                            <span class="woody-message-time">{{ message.created_at|date:"H:i" }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="woody-chat-empty">Опишите вопрос или проблему — команда поддержки скоро ответит</p>
+            {% endfor %}
+        </div>
+        {% if conversation.status == 'closed' %}
+        <p style="padding: 16px; text-align: center; color: var(--text-secondary); font-size: 14px; border-top: 1px solid var(--border-color);">
+            Обращение закрыто. Напишите снова, чтобы открыть новый диалог.
+        </p>
+        {% endif %}
+        <form class="woody-chat-compose" id="support-chat-form">
+            <input type="text" id="support-message-input" class="woody-input" placeholder="Ваше сообщение..." required autocomplete="off">
+            <button type="submit" class="woody-btn woody-btn-primary">Отправить</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    const form = document.getElementById('support-chat-form');
+    const input = document.getElementById('support-message-input');
+    const list = document.getElementById('support-messages');
+    const convId = list.dataset.conversationId;
+    let lastId = 0;
+    list.querySelectorAll('[data-message-id]').forEach(el => {
+        const id = parseInt(el.dataset.messageId, 10);
+        if (id > lastId) lastId = id;
+    });
+
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+        try {
+            const res = await fetch('{% url "support_send" %}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `text=${encodeURIComponent(text)}`,
+            });
+            const data = await res.json();
+            if (data.success) {
+                input.value = '';
+                list.querySelector('.woody-chat-empty')?.remove();
+                const wrap = document.createElement('div');
+                wrap.className = 'woody-message woody-message-own';
+                wrap.dataset.messageId = data.id;
+                wrap.innerHTML = `<div class="woody-message-inner"><div class="woody-message-bubble"><p class="woody-message-text"></p><div class="woody-message-meta"><span class="woody-message-time">${data.created_at}</span></div></div></div>`;
+                wrap.querySelector('.woody-message-text').textContent = data.text;
+                list.appendChild(wrap);
+                list.scrollTop = list.scrollHeight;
+                lastId = Math.max(lastId, data.id);
+            }
+        } catch (err) { console.error(err); }
+    });
+
+    setInterval(async function() {
+        try {
+            const res = await fetch(`/messages/support/sync/${convId}/${lastId}/`);
+            const data = await res.json();
+            if (data.success && data.messages.length) {
+                data.messages.forEach(m => {
+                    if (m.is_own) return;
+                    const wrap = document.createElement('div');
+                    wrap.className = 'woody-message woody-message-other';
+                    wrap.dataset.messageId = m.id;
+                    wrap.innerHTML = `<div class="woody-message-inner"><div class="woody-message-bubble"><p class="woody-message-text"></p><div class="woody-message-meta"><span class="woody-message-time">${m.created_at}</span></div></div></div>`;
+                    wrap.querySelector('.woody-message-text').textContent = m.text;
+                    list.appendChild(wrap);
+                    lastId = Math.max(lastId, m.id);
+                });
+                list.scrollTop = list.scrollHeight;
+            }
+        } catch (err) { /* ignore */ }
+    }, 4000);
+})();
+</script>
+{% endblock %}

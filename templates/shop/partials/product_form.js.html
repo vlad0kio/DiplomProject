@@ -1,0 +1,103 @@
+<script>
+(function () {
+    const MAX_FILES = 8;
+    const MAX_BYTES = 10 * 1024 * 1024;
+    const input = document.getElementById('productImagesInput');
+    const zone = document.getElementById('productFileZone');
+    const namesEl = document.getElementById('productFileNames');
+    const preview = document.getElementById('productPhotosPreview');
+    if (!input || !zone) return;
+
+    let selectedFiles = [];
+
+    function fileLabel(count) {
+        if (!count) return 'Файлы не выбраны';
+        const w = count === 1 ? 'файл' : (count >= 2 && count <= 4 ? 'файла' : 'файлов');
+        return `Выбрано: ${count} ${w}`;
+    }
+
+    function syncInput() {
+        const dt = new DataTransfer();
+        selectedFiles.forEach(f => dt.items.add(f));
+        input.files = dt.files;
+    }
+
+    function renderPreview() {
+        if (!preview) return;
+        preview.innerHTML = '';
+        if (!selectedFiles.length) {
+            preview.hidden = true;
+            return;
+        }
+        preview.hidden = false;
+        selectedFiles.forEach((file, index) => {
+            const wrap = document.createElement('div');
+            wrap.className = 'product-photo-thumb';
+            const img = document.createElement('img');
+            img.alt = '';
+            const url = URL.createObjectURL(file);
+            img.src = url;
+            img.onload = () => URL.revokeObjectURL(url);
+            const rm = document.createElement('button');
+            rm.type = 'button';
+            rm.setAttribute('aria-label', 'Удалить');
+            rm.textContent = '×';
+            rm.addEventListener('click', (e) => {
+                e.stopPropagation();
+                selectedFiles.splice(index, 1);
+                syncInput();
+                renderPreview();
+                if (namesEl) namesEl.textContent = fileLabel(selectedFiles.length);
+            });
+            wrap.appendChild(img);
+            wrap.appendChild(rm);
+            preview.appendChild(wrap);
+        });
+    }
+
+    function addFiles(fileList) {
+        for (const file of fileList) {
+            if (selectedFiles.length >= MAX_FILES) break;
+            if (!file.type.startsWith('image/')) continue;
+            if (file.size > MAX_BYTES) continue;
+            selectedFiles.push(file);
+        }
+        syncInput();
+        renderPreview();
+        if (namesEl) namesEl.textContent = fileLabel(selectedFiles.length);
+    }
+
+    function openPicker() {
+        input.click();
+    }
+
+    zone.addEventListener('click', (e) => {
+        if (e.target.closest('label[for="productImagesInput"]')) return;
+        openPicker();
+    });
+
+    zone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openPicker();
+        }
+    });
+
+    input.addEventListener('change', () => {
+        if (input.files?.length) addFiles(input.files);
+    });
+
+    zone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        zone.classList.add('is-dragover');
+    });
+
+    zone.addEventListener('dragleave', () => zone.classList.remove('is-dragover'));
+
+    zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('is-dragover');
+        if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+    });
+})();
+</script>

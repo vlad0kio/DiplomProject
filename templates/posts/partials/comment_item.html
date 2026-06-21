@@ -1,0 +1,25 @@
+<div class="comment{% if comment.parent_id %} comment--reply{% endif %}" id="comment-{{ comment.id }}" data-comment-id="{{ comment.id }}">
+    {% include 'partials/user_avatar.html' with avatar_user=comment.author extra_class='comment-user-avatar' %}
+    <div class="comment-content">
+        <div class="comment-content-head">
+            <strong>{{ comment.author.username }}</strong>
+            {% if comment.parent_id and comment.parent %}
+            <span class="comment-reply-to">ответ @{{ comment.parent.author.username }}</span>
+            {% endif %}
+        </div>
+        <p>{{ comment.text|linebreaksbr }}</p>
+        {% if user.is_authenticated %}
+        <button type="button" class="comment-reply-btn"
+                data-post-id="{{ post.id }}"
+                data-comment-id="{{ comment.id }}"
+                data-username="{{ comment.author.username }}">
+            Ответить
+        </button>
+        {% endif %}
+    </div>
+</div>
+{% if comment.flat_replies_list %}
+    {% include 'posts/partials/comment_replies.html' with replies=comment.flat_replies_list post=post %}
+{% elif comment.replies_list %}
+    {% include 'posts/partials/comment_replies.html' with replies=comment.replies_list post=post %}
+{% endif %}

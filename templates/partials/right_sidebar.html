@@ -1,0 +1,64 @@
+<aside class="woody-panel woody-aside">
+    {% if friend_requests %}
+    <section class="woody-aside-block">
+        <h3 class="woody-aside-title">
+            Заявки в друзья
+            {% if friend_requests_count %}<span class="woody-badge">{{ friend_requests_count }}</span>{% endif %}
+        </h3>
+        <ul class="woody-aside-list">
+            {% for request in friend_requests|slice:":5" %}
+            <li class="woody-aside-row">
+                <a href="{% url 'profile' request.from_user.username %}" class="woody-aside-user">
+                    <div class="woody-avatar woody-avatar-sm">
+                        {% if request.from_user.profile.avatar %}
+                        <img src="{{ request.from_user.profile.avatar.url }}" alt="">
+                        {% else %}
+                        <span>{{ request.from_user.username|first|upper }}</span>
+                        {% endif %}
+                    </div>
+                    <span class="woody-aside-name">{{ request.from_user.get_full_name|default:request.from_user.username }}</span>
+                </a>
+                <span class="woody-aside-actions">
+                    <button type="button" class="woody-icon-btn woody-icon-btn-ok" onclick="acceptFriendRequest({{ request.id }})" title="Принять">✓</button>
+                    <button type="button" class="woody-icon-btn" onclick="rejectFriendRequest({{ request.id }})" title="Отклонить">✕</button>
+                </span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if friend_requests_count > 5 %}
+        <a href="{% url 'friends' %}" class="woody-aside-more">Все заявки</a>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="woody-aside-block">
+        <h3 class="woody-aside-title">
+            Друзья онлайн
+            <span class="woody-aside-count">{{ online_friends_count|default:0 }}</span>
+        </h3>
+        {% if online_friends %}
+        <ul class="woody-aside-list">
+            {% for friend in online_friends|slice:":8" %}
+            <li>
+                <a href="{% url 'profile' friend.username %}" class="woody-aside-user">
+                    <div class="woody-avatar woody-avatar-sm woody-avatar-online">
+                        {% if friend.profile.avatar %}
+                        <img src="{{ friend.profile.avatar.url }}" alt="">
+                        {% else %}
+                        <span>{{ friend.username|first|upper }}</span>
+                        {% endif %}
+                    </div>
+                    <span class="woody-aside-name">{{ friend.get_full_name|default:friend.username }}</span>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+        <a href="{% url 'friends' %}" class="woody-aside-more">Все друзья</a>
+        {% else %}
+        <p class="woody-aside-empty">Сейчас никого нет в сети</p>
+        <a href="{% url 'search_friends' %}" class="woody-aside-more">Найти мастеров</a>
+        {% endif %}
+    </section>
+
+    <p class="woody-aside-footer">{{ site_name }}</p>
+</aside>

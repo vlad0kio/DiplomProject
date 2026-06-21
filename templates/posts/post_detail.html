@@ -1,0 +1,55 @@
+{% extends request.user.is_authenticated|yesno:'base_auth.html,base_guest.html' %}
+
+{% block title %}Публикация{% endblock %}
+
+{% block extra_css %}
+<style>
+{% include 'posts/partials/post_page_styles.html' %}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="feed-page post-detail-page">
+<div class="feed-page-wrap">
+<div class="feed-container">
+
+    <a href="{% url 'feed' %}" class="woody-back-link">
+        <span class="woody-back-link__arrow" aria-hidden="true">←</span>
+        К ленте
+    </a>
+
+    <div class="posts-list">
+        {% include 'posts/partials/post_card.html' with post=post %}
+    </div>
+
+</div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% include 'partials/post_carousel.js.html' %}
+{% include 'posts/partials/post_interactions.js.html' %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    initPostCarousels();
+    initCommentsListTrim();
+    initRepliesCollapse();
+    {% if user.is_authenticated %}
+    document.querySelectorAll('.comment-input').forEach(input => {
+        input.addEventListener('keypress', e => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                input.closest('form').requestSubmit();
+            }
+        });
+    });
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('comment') === '1') {
+        const postId = document.querySelector('.post-card')?.dataset.postId;
+        if (postId) focusComment(postId);
+    }
+    {% endif %}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+<form class="comment-form" data-post-id="{{ post.id }}" onsubmit="return submitComment(event)">
+    {% csrf_token %}
+    <input type="hidden" name="parent_id" class="comment-parent-id" value="">
+    <div class="comment-reply-banner" hidden>
+        <span class="comment-reply-banner-text"></span>
+        <button type="button" class="comment-reply-cancel" onclick="cancelReply(this.closest('form'))" aria-label="Отменить ответ">×</button>
+    </div>
+    <div class="comment-form-row">
+        <textarea placeholder="Напишите комментарий…" class="comment-input" rows="2" maxlength="500" required autocomplete="off"></textarea>
+        <button type="submit" class="comment-submit">Отправить</button>
+    </div>
+    <p class="comment-form-hint">До 500 символов · Enter — отправить, Shift+Enter — новая строка</p>
+</form>

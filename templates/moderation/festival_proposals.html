@@ -1,0 +1,233 @@
+{% extends 'moderation/base.html' %}
+
+{% block title %}Предложения фестивалей — {{ site_name }}{% endblock %}
+
+{% block mod_extra_css %}
+.proposal-list { display: flex; flex-direction: column; gap: 16px; }
+.proposal-card {
+    background: var(--bg-white);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+}
+.proposal-card__layout {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: 0;
+}
+.proposal-card__cover {
+    background: var(--bg-secondary);
+    min-height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.proposal-card__cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    min-height: 160px;
+}
+.proposal-card__cover-placeholder {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    padding: 16px;
+    text-align: center;
+}
+.proposal-card__body { padding: 18px 20px; }
+.proposal-card__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+.proposal-card__head h3 { margin: 0; font-size: 1.15rem; line-height: 1.3; }
+.proposal-card__status {
+    font-size: 0.75rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.proposal-card__status--pending { background: rgba(241, 196, 15, 0.2); color: #9a7b0a; }
+.proposal-card__status--approved { background: rgba(46, 204, 113, 0.15); color: #1e8449; }
+.proposal-card__status--rejected { background: rgba(149, 165, 166, 0.2); color: #566573; }
+.proposal-card__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+.proposal-chip {
+    font-size: 0.78rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+}
+.proposal-card__meta {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin: 0 0 12px;
+}
+.proposal-card__desc {
+    margin: 0 0 12px;
+    line-height: 1.55;
+    font-size: 0.92rem;
+    color: var(--text-primary);
+}
+.proposal-card__extra {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    background: var(--bg-secondary);
+    border-radius: var(--border-radius-md);
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+.proposal-card__review {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color);
+}
+.proposal-review-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.proposal-review-form textarea { min-height: 72px; }
+.proposal-review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 640px) {
+    .proposal-card__layout { grid-template-columns: 1fr; }
+    .proposal-card__cover { min-height: 140px; }
+}
+{% endblock %}
+
+{% block mod_content %}
+<div class="moderation-page">
+    <div class="moderation-header">
+        <h1>Предложения фестивалей</h1>
+        <p style="margin:0;color:var(--text-muted);font-size:0.92rem;">Заявки от пользователей — одобрение создаёт фестиваль на сайте</p>
+    </div>
+
+    <div class="moderation-stats">
+        <div class="moderation-stat"><strong>{{ stats.pending }}</strong><span>На рассмотрении</span></div>
+        <div class="moderation-stat"><strong>{{ stats.approved }}</strong><span>Одобрено</span></div>
+        <div class="moderation-stat"><strong>{{ stats.rejected }}</strong><span>Отклонено</span></div>
+    </div>
+
+    <div class="moderation-filters">
+        <a href="{% url 'moderation_festival_proposals' %}?status=pending"
+           class="{% if status_filter == 'pending' %}is-active{% endif %}">На рассмотрении</a>
+        <a href="{% url 'moderation_festival_proposals' %}?status=approved"
+           class="{% if status_filter == 'approved' %}is-active{% endif %}">Одобренные</a>
+        <a href="{% url 'moderation_festival_proposals' %}?status=rejected"
+           class="{% if status_filter == 'rejected' %}is-active{% endif %}">Отклонённые</a>
+        <a href="{% url 'moderation_festival_proposals' %}?status=all"
+           class="{% if status_filter == 'all' %}is-active{% endif %}">Все</a>
+    </div>
+
+    {% if proposals %}
+    <div class="proposal-list">
+        {% for proposal in proposals %}
+        <article class="proposal-card">
+            <div class="proposal-card__layout">
+                <div class="proposal-card__cover">
+                    {% if proposal.cover_image %}
+                    <img src="{{ proposal.cover_image.url }}" alt="">
+                    {% else %}
+                    <div class="proposal-card__cover-placeholder">Без обложки</div>
+                    {% endif %}
+                </div>
+                <div class="proposal-card__body">
+                    <div class="proposal-card__head">
+                        <h3>{{ proposal.title }}</h3>
+                        <span class="proposal-card__status proposal-card__status--{{ proposal.status }}">
+                            {{ proposal.get_status_display }}
+                        </span>
+                    </div>
+
+                    <div class="proposal-card__chips">
+                        <span class="proposal-chip">{{ proposal.get_event_type_display }}</span>
+                        {% if proposal.hashtag_display %}<span class="proposal-chip">{{ proposal.hashtag_display }}</span>{% endif %}
+                        <span class="proposal-chip">{{ proposal.display_location }}</span>
+                        {% if proposal.proposed_start %}
+                        <span class="proposal-chip">
+                            {% if proposal.proposed_end and proposal.proposed_end != proposal.proposed_start %}
+                            {{ proposal.proposed_start|date:"d.m.Y" }} — {{ proposal.proposed_end|date:"d.m.Y" }}
+                            {% else %}
+                            {{ proposal.proposed_start|date:"d.m.Y" }}
+                            {% endif %}
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <p class="proposal-card__meta">
+                        От: {{ proposal.submitter_display }}
+                        {% if proposal.user %}<a href="{% url 'profile' proposal.user.username %}">@{{ proposal.user.username }}</a>{% endif %}
+                        {% if proposal.guest_email %} · {{ proposal.guest_email }}{% endif %}
+                        · {{ proposal.created_at|timesince }} назад
+                    </p>
+
+                    <p class="proposal-card__desc">{{ proposal.description|linebreaksbr }}</p>
+
+                    <p class="proposal-card__meta" style="margin-bottom:0;">
+                        Организатор: {{ proposal.display_organizer }}
+                        {% if proposal.community_name and proposal.community_name != proposal.organizer_name %}
+                        · Сообщество: {{ proposal.community_name }}
+                        {% endif %}
+                    </p>
+
+                    {% if proposal.message %}
+                    <div class="proposal-card__extra">
+                        <strong>Комментарий автора:</strong><br>
+                        {{ proposal.message|linebreaksbr }}
+                    </div>
+                    {% endif %}
+
+                    {% if proposal.admin_note or proposal.reviewed_by %}
+                    <div class="proposal-card__extra">
+                        {% if proposal.reviewed_by %}
+                        <div class="proposal-card__meta" style="margin-bottom:6px;">
+                            Рассмотрел @{{ proposal.reviewed_by.username }}
+                        </div>
+                        {% endif %}
+                        {% if proposal.admin_note %}
+                        <strong>Заметка модератора:</strong><br>
+                        {{ proposal.admin_note|linebreaksbr }}
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    {% if proposal.status == 'pending' %}
+                    <div class="proposal-card__review">
+                        <form method="post" action="{% url 'moderation_festival_proposal_review' proposal.id %}" class="proposal-review-form">
+                            {% csrf_token %}
+                            <label for="admin_note_{{ proposal.id }}" class="report-modal__label">Заметка (необязательно)</label>
+                            <textarea id="admin_note_{{ proposal.id }}" name="admin_note" class="woody-input"
+                                      placeholder="Причина отказа или комментарий…"></textarea>
+                            <div class="proposal-review-actions">
+                                <button type="submit" name="action" value="approve" class="woody-btn woody-btn-primary woody-btn-sm">
+                                    Одобрить и опубликовать
+                                </button>
+                                <button type="submit" name="action" value="reject" class="woody-btn woody-btn-ghost woody-btn-sm">
+                                    Отклонить
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="moderation-empty">
+        <p>Нет заявок в этой категории.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

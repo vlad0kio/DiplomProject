@@ -1,0 +1,17 @@
+{% if attachment %}
+<a href="{{ attachment.url }}" class="msg-share-card msg-share-card--{{ attachment.type }}" target="_blank" rel="noopener">
+    <span class="msg-share-card__badge">{{ attachment.badge }}</span>
+    {% if attachment.image_url %}
+    <div class="msg-share-card__media">
+        <img src="{{ attachment.image_url }}" alt="">
+    </div>
+    {% endif %}
+    <div class="msg-share-card__body">
+        <strong class="msg-share-card__title">{{ attachment.title }}</strong>
+        <span class="msg-share-card__subtitle">@{{ attachment.subtitle }}</span>
+        {% if attachment.price %}
+        <span class="msg-share-card__price">{{ attachment.price }}</span>
+        {% endif %}
+    </div>
+</a>
+{% endif %}

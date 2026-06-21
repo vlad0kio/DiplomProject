@@ -1,0 +1,41 @@
+<script>
+function initPostCarousels(root) {
+    const scope = root || document;
+    scope.querySelectorAll('.post-carousel:not([data-carousel-init])').forEach(carousel => {
+        carousel.dataset.carouselInit = '1';
+        const slides = carousel.querySelectorAll('.post-carousel-slide');
+        const dots = carousel.querySelectorAll('.post-carousel-dot');
+        const counter = carousel.querySelector('.post-carousel-current');
+        if (slides.length <= 1) return;
+
+        let index = 0;
+        function pauseSlideVideos(slide) {
+            slide?.querySelectorAll('video').forEach(v => v.pause());
+        }
+
+        function goTo(i) {
+            index = (i + slides.length) % slides.length;
+            slides.forEach((s, j) => {
+                const active = j === index;
+                s.classList.toggle('is-active', active);
+                if (!active) pauseSlideVideos(s);
+            });
+            dots.forEach((d, j) => d.classList.toggle('is-active', j === index));
+            if (counter) counter.textContent = String(index + 1);
+        }
+
+        carousel.querySelector('.post-carousel-prev')?.addEventListener('click', e => {
+            e.stopPropagation();
+            goTo(index - 1);
+        });
+        carousel.querySelector('.post-carousel-next')?.addEventListener('click', e => {
+            e.stopPropagation();
+            goTo(index + 1);
+        });
+        dots.forEach((d, i) => d.addEventListener('click', e => {
+            e.stopPropagation();
+            goTo(i);
+        }));
+    });
+}
+</script>

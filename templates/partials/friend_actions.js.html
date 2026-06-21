@@ -1,0 +1,202 @@
+<script>
+function showWoodyToast(text, type) {
+    let stack = document.querySelector('.woody-toast-stack');
+    if (!stack) {
+        stack = document.createElement('div');
+        stack.className = 'woody-toast-stack';
+        stack.setAttribute('aria-live', 'polite');
+        document.body.appendChild(stack);
+    }
+    const toast = document.createElement('div');
+    toast.className = `woody-toast woody-toast--${type || 'success'}`;
+    toast.setAttribute('role', 'status');
+    toast.innerHTML = `
+        <span class="woody-toast-text"></span>
+        <button type="button" class="woody-toast-close" aria-label="Закрыть">×</button>`;
+    toast.querySelector('.woody-toast-text').textContent = text;
+    const close = () => {
+        toast.classList.add('is-hiding');
+        setTimeout(() => toast.remove(), 320);
+    };
+    toast.querySelector('.woody-toast-close').addEventListener('click', close);
+    stack.appendChild(toast);
+    setTimeout(close, 4500);
+}
+
+function friendFetchHeaders() {
+    return {
+        'X-CSRFToken': getCookie('csrftoken'),
+        'X-Requested-With': 'XMLHttpRequest',
+    };
+}
+
+async function acceptFriendRequest(requestId) {
+    try {
+        const response = await fetch(`/friends/accept/${requestId}/`, {
+            method: 'POST',
+            headers: friendFetchHeaders(),
+        });
+        const data = await response.json();
+        if (data.success) {
+            showWoodyToast(data.message, 'success');
+            setTimeout(() => location.reload(), 600);
+        } else {
+            showWoodyToast(data.message || 'Не удалось принять заявку', 'error');
+        }
+    } catch (e) {
+        showWoodyToast('Ошибка сети', 'error');
+    }
+}
+
+async function rejectFriendRequest(requestId) {
+    try {
+        const response = await fetch(`/friends/reject/${requestId}/`, {
+            method: 'POST',
+            headers: friendFetchHeaders(),
+        });
+        const data = await response.json();
+        if (data.success) {
+            showWoodyToast(data.message, 'success');
+            setTimeout(() => location.reload(), 600);
+        } else {
+            showWoodyToast(data.message || 'Не удалось отклонить заявку', 'error');
+        }
+    } catch (e) {
+        showWoodyToast('Ошибка сети', 'error');
+    }
+}
+
+async function removeFriend(userId) {
+    if (!confirm('Удалить из друзей?')) return;
+    try {
+        const response = await fetch(`/friends/remove/${userId}/`, {
+            method: 'POST',
+            headers: friendFetchHeaders(),
+        });
+        const data = await response.json();
+        if (data.success) {
+            showWoodyToast(data.message, 'success');
+            setTimeout(() => location.reload(), 600);
+        } else {
+            showWoodyToast(data.message || 'Ошибка', 'error');
+        }
+    } catch (e) {
+        showWoodyToast('Ошибка сети', 'error');
+    }
+}
+
+async function toggleFollow(userId, btn) {
+    const following = btn?.classList.contains('is-following');
+    const url = following ? `/friends/unfollow/${userId}/` : `/friends/follow/${userId}/`;
+    if (btn) btn.disabled = true;
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: friendFetchHeaders(),
+        });
+        const data = await response.json();
+        if (data.success) {
+            if (btn) {
+                if (following) {
+                    btn.classList.remove('is-following');
+                    btn.classList.remove('woody-btn-ghost');
+                    btn.classList.add('woody-btn-primary');
+                    btn.textContent = 'Подписаться';
+                } else {
+                    btn.classList.add('is-following');
+                    btn.classList.remove('woody-btn-primary');
+                    btn.classList.add('woody-btn-ghost');
+                    btn.textContent = 'Подписка оформлена';
+                }
+            }
+            showWoodyToast(data.message, 'success');
+        } else {
+            showWoodyToast(data.message || 'Ошибка', 'error');
+        }
+    } catch (e) {
+        showWoodyToast('Ошибка сети', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+function setFriendRequestSentButton(btn) {
+    if (!btn) return;
+    btn.disabled = false;
+    btn.textContent = 'Отменить запрос';
+    btn.classList.remove('woody-btn-primary');
+    btn.classList.add('woody-btn-ghost');
+    btn.dataset.friendState = 'pending';
+    btn.onclick = () => cancelFriendRequest(btn.dataset.userId, btn);
+}
+
+function setFriendAddButton(btn) {
+    if (!btn) return;
+    btn.disabled = false;
+    btn.textContent = 'В друзья';
+    btn.dataset.friendState = 'none';
+    const userId = btn.dataset.userId;
+    btn.onclick = () => sendFriendRequest(userId, btn);
+    if (btn.id === 'profileFriendBtn') {
+        btn.classList.remove('woody-btn-primary');
+        btn.classList.add('woody-btn-ghost');
+    } else {
+        btn.classList.remove('woody-btn-ghost');
+        btn.classList.add('woody-btn-primary');
+    }
+}
+
+async function sendFriendRequest(userId, btn) {
+    if (btn) btn.disabled = true;
+    try {
+        const response = await fetch(`/friends/send/${userId}/`, {
+            method: 'POST',
+            headers: friendFetchHeaders(),
+        });
+        const data = await response.json();
+        if (data.success) {
+            if (btn) {
+                if (!btn.dataset.userId) btn.dataset.userId = String(userId);
+                setFriendRequestSentButton(btn);
+                showWoodyToast(data.message, 'success');
+            } else {
+                showWoodyToast(data.message, 'success');
+                setTimeout(() => location.reload(), 600);
+            }
+        } else {
+            showWoodyToast(data.message || 'Ошибка', 'error');
+            if (btn) btn.disabled = false;
+        }
+    } catch (e) {
+        showWoodyToast('Ошибка сети', 'error');
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function cancelFriendRequest(userId, btn) {
+    if (!confirm('Отменить заявку в друзья?')) return;
+    if (btn) btn.disabled = true;
+    try {
+        const response = await fetch(`/friends/cancel/${userId}/`, {
+            method: 'POST',
+            headers: friendFetchHeaders(),
+        });
+        const data = await response.json();
+        if (data.success) {
+            if (btn) {
+                setFriendAddButton(btn);
+                showWoodyToast(data.message, 'success');
+            } else {
+                showWoodyToast(data.message, 'success');
+                setTimeout(() => location.reload(), 600);
+            }
+        } else {
+            showWoodyToast(data.message || 'Ошибка', 'error');
+            if (btn) btn.disabled = false;
+        }
+    } catch (e) {
+        showWoodyToast('Ошибка сети', 'error');
+        if (btn) btn.disabled = false;
+    }
+}
+</script>

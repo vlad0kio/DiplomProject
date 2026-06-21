@@ -1,0 +1,29 @@
+{% with items=post.get_photos %}
+{% if items %}
+<div class="post-carousel" data-post-id="{{ post.id }}">
+    <div class="post-carousel-viewport">
+        {% for item in items %}
+        <div class="post-carousel-slide{% if forloop.first %} is-active{% endif %}">
+            {% if item.video %}
+            <video class="post-video" src="{{ item.video.url }}" controls playsinline preload="metadata"></video>
+            {% elif item.image %}
+            <img src="{{ item.image.url }}" alt="" class="post-image" loading="lazy">
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% if items|length > 1 %}
+        <button type="button" class="post-carousel-nav post-carousel-prev" aria-label="Предыдущее">‹</button>
+        <button type="button" class="post-carousel-nav post-carousel-next" aria-label="Следующее">›</button>
+        <div class="post-carousel-counter"><span class="post-carousel-current">1</span>/{{ items|length }}</div>
+        {% endif %}
+    </div>
+    {% if items|length > 1 %}
+    <div class="post-carousel-dots" role="tablist">
+        {% for item in items %}
+        <button type="button" class="post-carousel-dot{% if forloop.first %} is-active{% endif %}" aria-label="Слайд {{ forloop.counter }}"></button>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+{% endwith %}

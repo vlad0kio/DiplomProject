@@ -1,0 +1,32 @@
+RENDER — деплой Woody
+========================
+
+1. Зарегистрируйтесь на https://render.com (карта не нужна на free tier).
+
+2. Залейте проект на GitHub (или загрузите zip и создайте репозиторий).
+
+3. В Render: New → Blueprint → выберите репозиторий.
+   Render прочитает render.yaml и создаст:
+   - Web Service «woody»
+   - PostgreSQL «woody-db»
+
+   Либо вручную:
+   - New → PostgreSQL (free) → скопируйте Internal/External Database URL
+   - New → Web Service → подключите репо
+     Build Command:  ./build.sh
+     Start Command:  gunicorn woody.wsgi:application --bind 0.0.0.0:$PORT
+     Environment:
+       DEBUG = false
+       SECRET_KEY = (Generate)
+       DATABASE_URL = (вставить из PostgreSQL)
+
+4. После первого деплоя в Shell Render выполните:
+   python manage.py createsuperuser
+
+5. Сайт будет по адресу:
+   https://woody-xxxx.onrender.com
+
+Примечания:
+- Free tier засыпает через ~15 мин без посещений (первый заход 30–60 сек).
+- Загруженные фото хранятся на диске контейнера и могут пропасть при redeploy.
+- Статика отдаётся через WhiteNoise автоматически.

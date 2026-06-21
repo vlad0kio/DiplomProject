@@ -1,0 +1,130 @@
+{% extends request.user.is_authenticated|yesno:'base_auth.html,base_guest.html' %}
+
+{% block title %}{{ product.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+{% include 'shop/partials/product_styles.html' %}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="feed-page product-detail-page">
+<div class="feed-page-wrap">
+<div class="feed-container">
+
+    <a href="{% url 'product_feed' %}" class="woody-back-link">
+        <span class="woody-back-link__arrow" aria-hidden="true">←</span>
+        К товарам
+    </a>
+
+    <article class="product-detail-card">
+        {% with images=product.get_images %}
+        {% if images %}
+        <div class="product-detail-gallery">
+            {% with first=images.0 %}
+            {% if first.image %}
+            <img src="{{ first.image.url }}" alt="{{ product.title }}">
+            {% endif %}
+            {% endwith %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <div class="product-detail-body">
+            <h1>{{ product.title }}</h1>
+            <p class="product-detail-price">{% include 'shop/partials/product_price.html' %}</p>
+
+            {% if product.reviews_count %}
+            <p class="product-card__rating" style="margin-bottom:12px;">
+                ★ {{ product.avg_rating|floatformat:1 }} · {{ product.reviews_count }}
+                {{ product.reviews_count|pluralize:"отзыв,отзыва,отзывов" }}
+            </p>
+            {% endif %}
+
+            {% if product.description %}
+            <div class="product-detail-desc">{{ product.description|linebreaksbr }}</div>
+            {% endif %}
+
+            <div class="product-detail-seller">
+                {% include 'partials/user_avatar.html' with avatar_user=product.seller %}
+                <div>
+                    <span>Продавец:</span>
+                    <a href="{% url 'profile' product.seller.username %}">{{ product.seller.username }}</a>
+                </div>
+            </div>
+
+            {% if user.is_authenticated %}
+            <div class="product-detail-share" style="margin-top: 16px; display:flex; flex-wrap:wrap; gap:8px;">
+                <button type="button" class="woody-btn woody-btn-ghost" onclick="shareProduct({{ product.id }})">
+                    Поделиться в сообщении
+                </button>
+                {% if user.id != product.seller_id %}
+                <button type="button" class="report-flag-btn report-flag-btn--with-label"
+                        onclick="openReportModal('product', {{ product.id }})" title="Пожаловаться" aria-label="Пожаловаться">
+                    <svg class="report-flag-btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M5 21V4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M5 4h13.5l-2.2 3.5 2.2 3.5H5V4z" fill="currentColor"/>
+                    </svg>
+                    Пожаловаться
+                </button>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if is_owner %}
+            <div class="product-detail-actions">
+                <a href="{% url 'product_edit' product.id %}" class="woody-btn woody-btn-primary">Редактировать</a>
+                <form method="post" action="{% url 'product_delete' product.id %}" onsubmit="return confirm('Удалить товар?');">
+                    {% csrf_token %}
+                    <button type="submit" class="woody-btn woody-btn-ghost">Удалить</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </article>
+
+    <section class="product-reviews-section">
+        <h2>Отзывы{% if product.reviews_count %} ({{ product.reviews_count }}){% endif %}</h2>
+
+        {% for review in reviews %}
+        <div class="product-review-item">
+            <div class="product-review-head">
+                {% include 'partials/user_avatar.html' with avatar_user=review.author size_class='woody-avatar-sm' %}
+                <strong>{{ review.author.username }}</strong>
+                <span class="product-review-stars">★ {{ review.rating }}</span>
+                <time style="font-size:12px;color:var(--text-secondary);margin-left:auto;">{{ review.created_at|timesince }} назад</time>
+            </div>
+            {% if review.text %}
+            <p style="margin:0 0 0 42px;font-size:14px;line-height:1.5;">{{ review.text|linebreaksbr }}</p>
+            {% endif %}
+        </div>
+        {% empty %}
+        <p style="color:var(--text-secondary);margin:0;">Пока нет отзывов.</p>
+        {% endfor %}
+
+        {% if user.is_authenticated and not is_owner %}
+        <form class="product-review-form" method="post" action="{% url 'product_add_review' product.id %}">
+            {% csrf_token %}
+            <label>Ваша оценка</label>
+            <div class="product-rating-input">
+                {% for i in "54321" %}
+                <label>
+                    <input type="radio" name="rating" value="{{ i }}" {% if product.user_review and product.user_review.rating|stringformat:"s" == i %}checked{% endif %} required>
+                    <span aria-hidden="true">★</span>
+                </label>
+                {% endfor %}
+            </div>
+            <label for="reviewText">Комментарий (необязательно)</label>
+            <textarea id="reviewText" name="text" class="woody-input" rows="3" maxlength="2000" placeholder="Расскажите о товаре…">{% if product.user_review %}{{ product.user_review.text }}{% endif %}</textarea>
+            <button type="submit" class="woody-btn woody-btn-primary">{% if product.user_review %}Обновить отзыв{% else %}Оставить отзыв{% endif %}</button>
+        </form>
+        {% elif not user.is_authenticated %}
+        <p style="margin-top:16px;"><a href="{% url 'login' %}?next={{ request.path }}">Войдите</a>, чтобы оставить отзыв.</p>
+        {% endif %}
+    </section>
+
+</div>
+</div>
+</div>
+{% endblock %}

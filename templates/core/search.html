@@ -1,0 +1,48 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Поиск — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="woody-page">
+    <div class="woody-page-header">
+        <h1>Поиск</h1>
+        <p>Мастера, посты и друзья</p>
+    </div>
+
+    <div class="woody-panel">
+        <form method="get" action="{% url 'search' %}" class="woody-search-bar">
+            <input type="search" name="q" class="woody-input" value="{{ query|default:'' }}"
+                   placeholder="Имя, логин мастера…" autofocus>
+            <button type="submit" class="woody-btn woody-btn-primary">Искать</button>
+        </form>
+
+        {% if query %}
+        <p class="search-results-hint">Найдено пользователей: {{ results|length }}</p>
+        {% else %}
+        <p class="search-results-hint">Поиск по постам скоро. Сейчас — мастера по имени и логину.</p>
+        {% endif %}
+
+        {% include 'friendships/partials/user_search_results.html' %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.search-results-hint {
+    margin: 16px 0 0;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.user-search-results {
+    margin-top: 16px;
+}
+
+.user-search-results__actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+</style>
+{% endblock %}

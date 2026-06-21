@@ -1,0 +1,25 @@
+<a href="{% url 'festival_detail' festival.slug %}" class="festival-card{% if compact %} festival-card--compact{% endif %}">
+    <div class="festival-card__cover">
+        {% if festival.cover_image %}
+        <img src="{{ festival.cover_image.url }}" alt="">
+        {% endif %}
+    </div>
+    <div class="festival-card__body">
+        <span class="festival-badge festival-badge--{{ festival.organizer_type }}">
+            {% if festival.organizer_type == 'community' %}Сообщество{% else %}Официальное{% endif %}
+        </span>
+        {% if festival.is_ongoing %}
+        <span class="festival-badge festival-badge--admin">Идёт сейчас</span>
+        {% endif %}
+        <p class="festival-card__date">
+            {% if festival.end_date and festival.end_date != festival.start_date %}
+            {{ festival.start_date|date:"d E Y" }} — {{ festival.end_date|date:"d E Y" }}
+            {% else %}
+            {{ festival.start_date|date:"d E Y" }}
+            {% endif %}
+        </p>
+        <h3 class="festival-card__title">{{ festival.title }}</h3>
+        <p class="festival-card__location">{% if festival.is_online %}Онлайн{% else %}{{ festival.display_location }}{% endif %}</p>
+        <p class="festival-card__organizer">{{ festival.display_organizer }} · {{ festival.hashtag_display }}</p>
+    </div>
+</a>

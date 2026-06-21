@@ -1,0 +1,43 @@
+{% load l10n %}
+<div class="profile-shop-edit" id="shopMapPickerRoot"
+     data-api-key="{{ yandex_maps_api_key }}"
+     data-lat="{% if form.shop_latitude %}{{ form.shop_latitude|unlocalize }}{% elif profile.shop_latitude %}{{ profile.shop_latitude|unlocalize }}{% else %}55.755814{% endif %}"
+     data-lng="{% if form.shop_longitude %}{{ form.shop_longitude|unlocalize }}{% elif profile.shop_longitude %}{{ profile.shop_longitude|unlocalize }}{% else %}37.617635{% endif %}"
+     data-has-point="{% if form.shop_latitude or profile.has_shop_location %}1{% else %}0{% endif %}">
+    <p class="woody-form-hint">Кликните по карте или перетащите метку, чтобы указать расположение магазина.</p>
+
+    <div id="shopYandexMap" class="profile-shop-map-picker" role="application" aria-label="Выбор точки на карте"></div>
+
+    <input type="hidden" name="shop_latitude" id="shopLatitude" value="{% if form.shop_latitude %}{{ form.shop_latitude|unlocalize }}{% elif profile.shop_latitude %}{{ profile.shop_latitude|unlocalize }}{% endif %}">
+    <input type="hidden" name="shop_longitude" id="shopLongitude" value="{% if form.shop_longitude %}{{ form.shop_longitude|unlocalize }}{% elif profile.shop_longitude %}{{ profile.shop_longitude|unlocalize }}{% endif %}">
+
+    <div class="woody-form-group">
+        <label for="shop_name">Название магазина</label>
+        <input type="text" id="shop_name" name="shop_name" class="woody-input" maxlength="120"
+               placeholder="Например: Мастерская «Дуб»"
+               value="{% if form.shop_name %}{{ form.shop_name }}{% else %}{{ profile.shop_name }}{% endif %}">
+    </div>
+    <div class="woody-form-group">
+        <label for="shop_address">Адрес</label>
+        <input type="text" id="shop_address" name="shop_address" class="woody-input" maxlength="255"
+               placeholder="Город, улица, дом"
+               value="{% if form.shop_address %}{{ form.shop_address }}{% else %}{{ profile.shop_address }}{% endif %}">
+    </div>
+
+    <div class="profile-shop-edit-actions">
+        <button type="submit" name="clear_shop" value="1" class="woody-btn woody-btn-ghost"
+                id="shopClearButton"
+                formaction="" formmethod="post"
+                onclick="return confirm('Удалить точку магазина с карты?');">
+            Убрать с карты
+        </button>
+    </div>
+
+    {% if not yandex_maps_api_key %}
+    <p class="woody-form-hint woody-inline-notice" style="margin-top: 12px;">
+        Для интерактивной карты укажите ключ в файле <code>.env</code> в корне проекта
+        (<code>YANDEX_MAPS_API_KEY=...</code>) и перезапустите сервер. Ключ берётся в
+        <a href="https://developer.tech.yandex.ru/" target="_blank" rel="noopener">кабинете разработчика Яндекса</a>.
+    </p>
+    {% endif %}
+</div>

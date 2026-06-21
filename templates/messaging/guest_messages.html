@@ -1,0 +1,115 @@
+{% extends 'base_guest.html' %}
+
+{% block title %}Сообщения — {{ site_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.guest-messages-page { max-width: 720px; margin: 0 auto; }
+.guest-messages-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.guest-messages-head h1 { margin: 0; font-size: 1.5rem; }
+.guest-messages-sub {
+    margin: 0 0 16px;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+}
+.guest-messages-item {
+    display: block;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border-color);
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.15s;
+}
+.guest-messages-item:hover { background: var(--bg-elevated); }
+.guest-messages-item.is-unread { background: var(--primary-light); }
+.guest-messages-item:last-child { border-bottom: none; }
+.guest-messages-item-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.guest-messages-item-body { flex: 1; min-width: 0; }
+.guest-messages-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+.guest-messages-item-top strong { font-size: 0.98rem; }
+.guest-messages-item-top time {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+}
+.guest-messages-preview {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="guest-messages-page">
+    <div class="guest-messages-head">
+        <h1>Сообщения</h1>
+        {% if unread_total %}
+        <span class="woody-badge">{{ unread_total }}</span>
+        {% endif %}
+    </div>
+    <p class="guest-messages-sub">
+        Вы вошли как <strong>{{ guest_name }}</strong>.
+        Переписки сохраняются в этом браузере — даже после закрытия вкладки вы увидите их снова.
+    </p>
+
+    <div class="woody-panel" style="overflow: hidden;">
+        {% if conversations %}
+            {% for conv in conversations %}
+            <a href="{% url 'guest_conversation' conv.access_key %}"
+               class="guest-messages-item{% if conv.unread_count %} is-unread{% endif %}">
+                <div class="guest-messages-item-inner">
+                    <div class="woody-avatar woody-avatar-md{% if conv.recipient.profile.is_online %} woody-avatar-online{% endif %}">
+                        {% if conv.recipient.profile.avatar %}
+                        <img src="{{ conv.recipient.profile.avatar.url }}" alt="">
+                        {% else %}
+                        {{ conv.recipient.username|first|upper }}
+                        {% endif %}
+                    </div>
+                    <div class="guest-messages-item-body">
+                        <div class="guest-messages-item-top">
+                            <strong>{{ conv.recipient.get_full_name|default:conv.recipient.username }}</strong>
+                            {% if conv.last_message %}
+                            <time>{{ conv.last_message.created_at|date:"d.m H:i" }}</time>
+                            {% endif %}
+                        </div>
+                        {% if conv.last_message %}
+                        <p class="guest-messages-preview">
+                            {% if conv.last_message.sender_is_guest %}Вы: {% endif %}{{ conv.last_message.text|truncatechars:80 }}
+                        </p>
+                        {% else %}
+                        <p class="guest-messages-preview">Нет сообщений</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        {% else %}
+        <div class="woody-empty" style="padding: 40px 20px;">
+            <h3>Пока нет переписок</h3>
+            <p>Откройте профиль мастера и нажмите «Написать», чтобы начать диалог</p>
+            <a href="{% url 'feed' %}" class="woody-btn woody-btn-primary woody-btn-sm">К ленте</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

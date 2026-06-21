@@ -1,0 +1,38 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Мои подписки — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="woody-page">
+    <div class="woody-page-header">
+        <h1>Мои подписки</h1>
+        <p>Мастера, на которых вы подписаны</p>
+    </div>
+
+    <div class="woody-panel">
+        {% if users %}
+        <div class="woody-friends-grid">
+            {% for user in users %}
+            <a href="{% url 'profile' user.username %}" class="woody-friend-card">
+                <div class="woody-avatar woody-avatar-lg">
+                    {% if user.profile.avatar %}
+                    <img src="{{ user.profile.avatar.url }}" alt="">
+                    {% else %}
+                    {{ user.username|first|upper }}
+                    {% endif %}
+                </div>
+                <strong>{{ user.get_full_name|default:user.username }}</strong>
+                <span>@{{ user.username }}</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="woody-empty">
+            <h3>Пока никого</h3>
+            <p>Найдите мастеров и подпишитесь — их посты и товары появятся во вкладке «Подписки»</p>
+            <a href="{% url 'search_friends' %}" class="woody-btn woody-btn-primary">Найти мастеров</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

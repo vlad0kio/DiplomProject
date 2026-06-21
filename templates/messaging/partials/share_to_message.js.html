@@ -1,0 +1,199 @@
+<script>
+(function () {
+    const modal = document.getElementById('shareToMessageModal');
+    if (!modal) return;
+
+    const titleEl = document.getElementById('shareToMessageTitle');
+    const captionEl = document.getElementById('shareToMessageCaption');
+    const listEl = document.getElementById('shareToMessageRecipients');
+    const copyLinkBtn = document.getElementById('shareToMessageCopyLink');
+
+    let state = { type: null, id: null, copyUrl: '' };
+    let recipientsCache = null;
+    let recipientsLoading = null;
+
+    function escapeHtml(text) {
+        const d = document.createElement('div');
+        d.textContent = text ?? '';
+        return d.innerHTML;
+    }
+
+    function notify(msg, type) {
+        if (typeof showNotification === 'function') {
+            showNotification(msg, type || 'success');
+        }
+    }
+
+    function closeModal() {
+        modal.hidden = true;
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    }
+
+    function openModal() {
+        modal.hidden = false;
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function loadRecipients() {
+        if (recipientsCache) return Promise.resolve(recipientsCache);
+        if (recipientsLoading) return recipientsLoading;
+        recipientsLoading = fetch('/messages/share/recipients/', {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        })
+            .then(r => r.json())
+            .then(data => {
+                recipientsCache = data.success ? (data.recipients || []) : [];
+                return recipientsCache;
+            })
+            .catch(() => [])
+            .finally(() => { recipientsLoading = null; });
+        return recipientsLoading;
+    }
+
+    function renderRecipients(recipients) {
+        if (!recipients.length) {
+            listEl.innerHTML = `
+                <p class="share-to-message-empty">Нет друзей и переписок.<br>
+                <a href="/friends/">Найти друзей</a></p>`;
+            return;
+        }
+
+        listEl.innerHTML = recipients.map(u => {
+            const letter = (u.username[0] || '?').toUpperCase();
+            const avatar = u.avatar_url
+                ? `<img src="${escapeHtml(u.avatar_url)}" alt="">`
+                : `<span>${letter}</span>`;
+            return `
+            <button type="button" class="share-to-message-user" data-recipient-id="${u.id}">
+                <div class="woody-avatar woody-avatar-sm">${avatar}</div>
+                <div class="share-to-message-user__meta">
+                    <strong>${escapeHtml(u.username)}</strong>
+                    <span>${escapeHtml(u.subtitle || '')}</span>
+                </div>
+            </button>`;
+        }).join('');
+    }
+
+    function buildAttachmentCardHtml(att, caption) {
+        if (!att) return '';
+        const img = att.image_url
+            ? `<div class="msg-share-card__media"><img src="${escapeHtml(att.image_url)}" alt=""></div>`
+            : '';
+        const price = att.price
+            ? `<span class="msg-share-card__price">${escapeHtml(att.price)}</span>`
+            : '';
+        const captionHtml = caption
+            ? `<p class="woody-message-text woody-message-text--caption">${escapeHtml(caption)}</p>`
+            : '';
+        return `
+            <a href="${escapeHtml(att.url)}" class="msg-share-card msg-share-card--${escapeHtml(att.type)}" target="_blank" rel="noopener">
+                <span class="msg-share-card__badge">${escapeHtml(att.badge)}</span>
+                ${img}
+                <div class="msg-share-card__body">
+                    <strong class="msg-share-card__title">${escapeHtml(att.title)}</strong>
+                    <span class="msg-share-card__subtitle">@${escapeHtml(att.subtitle)}</span>
+                    ${price}
+                </div>
+            </a>
+            ${captionHtml}`;
+    }
+
+    async function sendToRecipient(recipientId, btn) {
+        const caption = captionEl?.value?.trim() || '';
+        btn.classList.add('is-sending');
+        try {
+            const body = new URLSearchParams({
+                recipient_id: String(recipientId),
+                attachment_type: state.type,
+                attachment_id: String(state.id),
+                text: caption,
+            });
+            const response = await fetch('/messages/share/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body,
+            });
+            const data = await response.json();
+            if (!data.success) {
+                notify(data.error || 'Не удалось отправить', 'error');
+                return;
+            }
+            notify(`Отправлено ${data.recipient_username}`, 'success');
+            closeModal();
+
+            if (typeof window.appendSharedChatMessage === 'function' && data.id) {
+                window.appendSharedChatMessage(data);
+            }
+        } catch (err) {
+            console.error(err);
+            notify('Ошибка отправки', 'error');
+        } finally {
+            btn.classList.remove('is-sending');
+        }
+    }
+
+    window.shareProduct = function (productId) {
+        const url = `${window.location.origin}/shop/${productId}/`;
+        openShareToMessageModal('product', productId, { copyUrl: url });
+    };
+
+    window.openShareToMessageModal = function (type, id, options = {}) {
+        state.type = type;
+        state.id = id;
+        state.copyUrl = options.copyUrl || '';
+
+        const titles = { post: 'Поделиться постом', product: 'Поделиться товаром' };
+        if (titleEl) titleEl.textContent = titles[type] || 'Поделиться в сообщении';
+        if (captionEl) captionEl.value = '';
+
+        if (copyLinkBtn) {
+            if (state.copyUrl) {
+                copyLinkBtn.hidden = false;
+            } else {
+                copyLinkBtn.hidden = true;
+            }
+        }
+
+        openModal();
+        listEl.innerHTML = '<p class="share-to-message-empty">Загрузка…</p>';
+        loadRecipients().then(renderRecipients);
+    };
+
+    window.buildShareAttachmentBubbleHtml = buildAttachmentCardHtml;
+
+    modal.querySelectorAll('[data-share-modal-close]').forEach(el => {
+        el.addEventListener('click', closeModal);
+    });
+
+    listEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-recipient-id]');
+        if (!btn) return;
+        sendToRecipient(btn.dataset.recipientId, btn);
+    });
+
+    copyLinkBtn?.addEventListener('click', () => {
+        if (!state.copyUrl) return;
+        const ok = () => notify('Ссылка скопирована', 'success');
+        if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(state.copyUrl).then(ok);
+        } else {
+            const i = document.createElement('input');
+            document.body.appendChild(i);
+            i.value = state.copyUrl;
+            i.select();
+            document.execCommand('copy');
+            document.body.removeChild(i);
+            ok();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.hidden) closeModal();
+    });
+})();
+</script>

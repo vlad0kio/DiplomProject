@@ -1,0 +1,95 @@
+<style>
+.infinite-scroll-sentinel {
+    height: 1px;
+    width: 100%;
+    pointer-events: none;
+}
+
+.infinite-scroll-loading {
+    text-align: center;
+    padding: 20px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.infinite-scroll-end {
+    text-align: center;
+    padding: 24px 16px;
+    font-size: 13px;
+    color: var(--text-muted, var(--text-secondary));
+}
+</style>
+
+<script>
+function initInfiniteScroll(config) {
+    const sentinel = document.getElementById(config.sentinelId);
+    const loadingEl = document.getElementById(config.loadingId);
+    const endEl = config.endId ? document.getElementById(config.endId) : null;
+    if (!sentinel) return;
+
+    let nextPage = sentinel.dataset.nextPage || '';
+    let hasNext = sentinel.dataset.hasNext === '1';
+    let loading = false;
+
+    function setDone() {
+        hasNext = false;
+        sentinel.dataset.hasNext = '0';
+        if (loadingEl) loadingEl.hidden = true;
+        if (endEl) endEl.hidden = false;
+    }
+
+    if (!hasNext) {
+        setDone();
+        return;
+    }
+
+    async function loadMore() {
+        if (!hasNext || loading || !nextPage) return;
+        loading = true;
+        if (loadingEl) loadingEl.hidden = false;
+
+        try {
+            const url = new URL(config.loadUrl, window.location.origin);
+            url.searchParams.set('page', nextPage);
+            if (typeof config.getExtraParams === 'function') {
+                const extra = config.getExtraParams();
+                Object.entries(extra || {}).forEach(([key, value]) => {
+                    if (value != null && value !== '') url.searchParams.set(key, value);
+                });
+            }
+
+            const response = await fetch(url.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+
+            if (!response.ok) throw new Error('load failed');
+
+            const data = await response.json();
+            if (!data.success) throw new Error('load failed');
+
+            config.onData(data);
+
+            hasNext = !!data.has_next;
+            nextPage = data.next_page ? String(data.next_page) : '';
+            sentinel.dataset.hasNext = hasNext ? '1' : '0';
+            sentinel.dataset.nextPage = nextPage;
+
+            if (!hasNext) {
+                setDone();
+                observer.disconnect();
+            }
+        } catch (err) {
+            console.error(err);
+        } finally {
+            loading = false;
+            if (loadingEl && hasNext) loadingEl.hidden = true;
+        }
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) loadMore();
+    }, { rootMargin: '400px 0px' });
+
+    observer.observe(sentinel);
+}
+</script>

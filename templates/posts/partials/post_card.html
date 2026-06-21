@@ -1,0 +1,55 @@
+<article class="post-card" data-post-id="{{ post.id }}">
+    <div class="post-header">
+        {% if user.is_authenticated %}
+        <a href="{% url 'profile' post.author.username %}" class="post-author">
+        {% else %}
+        <a href="{% url 'profile' post.author.username %}" class="post-author">
+        {% endif %}
+            {% if post.author.profile.avatar %}
+            <img src="{{ post.author.profile.avatar.url }}" alt="" class="author-avatar">
+            {% else %}
+            <div class="default-avatar small">{{ post.author.username|first|upper }}</div>
+            {% endif %}
+            <div>
+                <strong class="author-name">{{ post.author.get_full_name|default:post.author.username }}</strong>
+                <span class="post-time">{{ post.created_at|timesince }} назад</span>
+            </div>
+        </a>
+        {% if user.is_authenticated and user.id != post.author_id %}
+        {% include 'partials/report_flag_btn.html' with report_type='post' target_id=post.id %}
+        {% endif %}
+    </div>
+
+    <div class="post-content">
+        {% if post.content %}
+        <p class="post-text">{{ post.content|linebreaksbr }}</p>
+        {% endif %}
+        {% include 'posts/partials/post_media_carousel.html' %}
+    </div>
+
+    {% include 'posts/partials/post_stats.html' %}
+
+    <div class="post-actions">
+        {% if user.is_authenticated %}
+        <button type="button" class="action-btn action-btn--like like-btn {% if post.is_liked %}liked{% endif %}"
+                onclick="likePost({{ post.id }}, this)" aria-pressed="{% if post.is_liked %}true{% else %}false{% endif %}">
+            <span class="action-btn__label like-text">Нравится</span>
+        </button>
+        <button type="button" class="action-btn action-btn--comment comment-btn" onclick="focusComment({{ post.id }})">
+            <span class="action-btn__label">Комментировать</span>
+        </button>
+        {% else %}
+        <a href="{% url 'login' %}?next={{ request.path }}" class="action-btn action-btn--like guest">
+            <span class="action-btn__label">Нравится</span>
+        </a>
+        <a href="{% url 'login' %}?next={{ request.path }}" class="action-btn action-btn--comment guest">
+            <span class="action-btn__label">Комментировать</span>
+        </a>
+        {% endif %}
+        <button type="button" class="action-btn action-btn--share share-btn" onclick="sharePost({{ post.id }})">
+            <span class="action-btn__label">Поделиться</span>
+        </button>
+    </div>
+
+    {% include 'posts/partials/post_comments_section.html' with post=post %}
+</article>

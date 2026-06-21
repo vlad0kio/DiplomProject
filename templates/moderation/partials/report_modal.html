@@ -1,0 +1,28 @@
+<div class="report-modal" id="reportModal" hidden aria-hidden="true">
+    <div class="report-modal__backdrop" data-report-modal-close></div>
+    <div class="report-modal__panel" role="dialog" aria-labelledby="reportModalTitle">
+        <div class="report-modal__head">
+            <h3 id="reportModalTitle">Пожаловаться</h3>
+            <button type="button" class="report-modal__close" data-report-modal-close aria-label="Закрыть">×</button>
+        </div>
+        <form class="report-modal__body" id="reportModalForm">
+            <p class="report-modal__hint" id="reportModalHint">Опишите причину жалобы. Модераторы рассмотрят её в ближайшее время.</p>
+            <label class="report-modal__label" for="reportReasonSelect">Причина</label>
+            <select class="woody-input" id="reportReasonSelect" name="reason" required>
+                <option value="">Выберите причину…</option>
+                <option value="spam">Спам</option>
+                <option value="harassment">Оскорбления / травля</option>
+                <option value="inappropriate">Неприемлемый контент</option>
+                <option value="fraud">Мошенничество</option>
+                <option value="other">Другое</option>
+            </select>
+            <label class="report-modal__label" for="reportDetailsInput">Комментарий (необязательно)</label>
+            <textarea class="woody-input" id="reportDetailsInput" name="details" rows="3" maxlength="1000"
+                      placeholder="Дополнительные детали…"></textarea>
+            <div class="report-modal__footer">
+                <button type="button" class="woody-btn woody-btn-ghost" data-report-modal-close>Отмена</button>
+                <button type="submit" class="woody-btn woody-btn-primary" id="reportModalSubmit">Отправить</button>
+            </div>
+        </form>
+    </div>
+</div>

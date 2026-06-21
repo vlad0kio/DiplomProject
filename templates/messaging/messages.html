@@ -1,0 +1,766 @@
+{% extends 'base_auth.html' %}
+
+
+
+{% block title %}{% if other_user %}Чат с {{ other_user.username }}{% else %}Сообщения{% endif %} — {{ site_name }}{% endblock %}
+
+
+
+{% block right_sidebar %}{% endblock %}
+
+
+
+{% block extra_css %}
+
+<style>
+
+    .authenticated-layout:has(.page-messages) {
+        max-width: none;
+    }
+
+    .main-content:has(.page-messages) {
+        flex: 1 1 auto;
+        max-width: none;
+    }
+
+    .page-messages.woody-page-wide {
+        max-width: none;
+        width: 100%;
+    }
+
+
+
+    .page-messages .woody-chat-layout {
+
+        grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+
+        min-height: calc(100vh - 130px);
+
+        gap: 16px;
+
+    }
+
+
+
+    .page-messages .woody-chat-list,
+
+    .page-messages .woody-chat-main {
+
+        max-height: calc(100vh - 130px);
+
+        min-height: calc(100vh - 130px);
+
+    }
+
+
+
+    .page-messages .woody-chat-messages {
+
+        flex: 1;
+
+        min-height: 0;
+
+    }
+
+
+
+    .woody-chat-item.is-active {
+
+        background: var(--primary-light);
+
+        box-shadow: inset 3px 0 0 var(--primary-color);
+
+    }
+
+
+
+    @media (max-width: 768px) {
+
+        .page-messages .woody-chat-layout {
+
+            min-height: calc(100vh - 160px);
+
+        }
+
+    }
+
+</style>
+
+{% endblock %}
+
+
+
+{% block content %}
+
+<div class="woody-page-wide page-messages">
+
+    <div class="woody-chat-layout">
+
+        <div class="woody-panel woody-chat-list">
+
+            <div class="woody-chat-list-head" data-unread-messages-anchor data-unread-badge-class="woody-badge js-messages-unread-badge" data-unread-badge-style="margin-left: 8px;">
+
+                <h1>Сообщения</h1>
+
+                {% if unread_total %}
+                <span class="woody-badge js-messages-unread-badge" id="messagesPageUnreadBadge" style="margin-left: 8px;">{{ unread_total }}</span>
+                {% endif %}
+
+            </div>
+
+            <div class="woody-chat-list-scroll">
+
+                {% if conversations %}
+
+                    {% for conv in conversations %}
+
+                    <a href="{% url 'conversation' conv.other_user.id %}"
+
+                       class="woody-chat-item{% if conv.unread_count > 0 %} is-unread{% endif %}{% if active_user_id == conv.other_user.id %} is-active{% endif %}"
+
+                       data-user-id="{{ conv.other_user.id }}"
+
+                       data-username="{{ conv.other_user.username }}">
+
+                        <div class="woody-chat-item-inner">
+
+                            <div class="woody-avatar woody-avatar-md{% if conv.other_user.profile.is_online %} woody-avatar-online{% endif %}">
+
+                                {% if conv.other_user.profile.avatar %}
+
+                                <img src="{{ conv.other_user.profile.avatar.url }}" alt="">
+
+                                {% else %}
+
+                                {{ conv.other_user.username|first|upper }}
+
+                                {% endif %}
+
+                            </div>
+
+                            <div class="woody-chat-item-body">
+
+                                <div class="woody-chat-item-top">
+
+                                    <strong>{{ conv.other_user.username }}</strong>
+
+                                    {% if conv.last_message %}
+
+                                    <time>{{ conv.last_message.created_at|date:"H:i" }}</time>
+
+                                    {% endif %}
+
+                                </div>
+
+                                {% if conv.last_message %}
+
+                                <p class="woody-chat-preview">
+
+                                    {% if conv.last_message.sender == request.user %}Вы: {% endif %}
+
+                                    {% if conv.last_message.preview %}{{ conv.last_message.preview|truncatechars:50 }}{% else %}{{ conv.last_message.text|truncatechars:50 }}{% endif %}
+
+                                </p>
+
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    </a>
+
+                    {% endfor %}
+
+                {% endif %}
+
+                {% if guest_conversations %}
+                <p class="woody-chat-list-section" style="padding: 12px 18px 6px; margin: 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); border-top: 1px solid var(--border-color);">Гости</p>
+                    {% for gconv in guest_conversations %}
+                    <a href="{% url 'guest_conversation_reply' gconv.id %}"
+                       class="woody-chat-item{% if gconv.unread_count > 0 %} is-unread{% endif %}{% if active_guest_conversation_id == gconv.id %} is-active{% endif %}"
+                       data-guest-conversation-id="{{ gconv.id }}"
+                       data-guest-name="{{ gconv.guest_name }}">
+                        <div class="woody-chat-item-inner">
+                            <div class="woody-avatar woody-avatar-md" style="background: var(--secondary-light); color: var(--secondary-color);">
+                                {{ gconv.guest_name|first|upper }}
+                            </div>
+                            <div class="woody-chat-item-body">
+                                <div class="woody-chat-item-top">
+                                    <strong>{{ gconv.guest_name }}</strong>
+                                    {% if gconv.last_message %}
+                                    <time>{{ gconv.last_message.created_at|date:"H:i" }}</time>
+                                    {% endif %}
+                                </div>
+                                {% if gconv.last_message %}
+                                <p class="woody-chat-preview">
+                                    {% if not gconv.last_message.sender_is_guest %}Вы: {% endif %}
+                                    {{ gconv.last_message.text|truncatechars:50 }}
+                                </p>
+                                {% else %}
+                                <p class="woody-chat-preview">Гостевое сообщение</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                {% endif %}
+
+                {% if not conversations and not guest_conversations %}
+
+                <div class="woody-empty" style="padding: 32px 16px;">
+
+                    <h3>Нет переписок</h3>
+
+                    <p>Начните общение с друзьями</p>
+
+                    <a href="{% url 'friends' %}" class="woody-btn woody-btn-primary woody-btn-sm">К друзьям</a>
+
+                </div>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+
+
+        <div class="woody-panel woody-chat-main" id="chat-main">
+
+            <div class="woody-chat-placeholder" id="chat-placeholder"{% if other_user or guest_conversation %} hidden{% endif %}>
+
+                <p style="font-size: 40px; margin: 0 0 12px;">💬</p>
+
+                <h3 style="margin: 0 0 8px; color: var(--text-primary);">Выберите беседу</h3>
+
+                <p style="margin: 0;">Слева — список диалогов</p>
+
+            </div>
+
+            <div id="chat-active" class="woody-chat-active"{% if not other_user and not guest_conversation %} hidden{% endif %}>
+
+                <div class="woody-chat-header" id="chat-header">
+
+                    {% if other_user %}
+
+                    <div>
+
+                        <h2>{{ other_user.username }}</h2>
+
+                        <p>Личные сообщения</p>
+
+                    </div>
+
+                    {% elif guest_conversation %}
+
+                    <div>
+
+                        <h2>{{ guest_conversation.guest_name }}</h2>
+
+                        <p>Гостевое сообщение{% if guest_conversation.guest_email %} · {{ guest_conversation.guest_email }}{% endif %}</p>
+
+                    </div>
+
+                    {% endif %}
+
+                </div>
+
+                <div class="woody-chat-messages" id="messages-container">
+
+                    {% if other_user %}
+
+                    {% include 'messaging/conversation.html' %}
+
+                    {% elif guest_conversation %}
+
+                    {% include 'messaging/partials/guest_conversation.html' %}
+
+                    {% endif %}
+
+                </div>
+
+                <form class="woody-chat-compose" id="message-form">
+
+                    <input type="text" id="message-input" class="woody-input" placeholder="Напишите сообщение..." autocomplete="off">
+
+                    <button type="submit" class="woody-btn woody-btn-primary">Отправить</button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+
+{% block extra_js %}
+<script>
+(function() {
+    const placeholder = document.getElementById('chat-placeholder');
+    const active = document.getElementById('chat-active');
+    const container = document.getElementById('messages-container');
+    const header = document.getElementById('chat-header');
+    const messageForm = document.getElementById('message-form');
+    const messageInput = document.getElementById('message-input');
+    let currentUserId = {{ active_user_id|default:'null' }};
+    let currentGuestConversationId = {{ active_guest_conversation_id|default:'null' }};
+
+    function escapeHtml(text) {
+        const d = document.createElement('div');
+        d.textContent = text;
+        return d.innerHTML;
+    }
+
+    function showChatPanel() {
+        placeholder.hidden = true;
+        active.hidden = false;
+    }
+
+    function getConversationRoot() {
+        return container?.querySelector('[data-conversation-id], [data-guest-conversation-id]');
+    }
+
+    function getMessagesList() {
+        return container?.querySelector('#messages-list');
+    }
+
+    function scrollChatToBottom() {
+        const list = getMessagesList();
+        if (!list) return;
+        const scrollParent = list.closest('.woody-chat-messages') || list.parentElement;
+        if (scrollParent) scrollParent.scrollTop = scrollParent.scrollHeight;
+    }
+
+    function getLastMessageId() {
+        const list = getMessagesList();
+        if (!list) return 0;
+        let maxId = 0;
+        list.querySelectorAll('[data-message-id]').forEach(el => {
+            maxId = Math.max(maxId, parseInt(el.dataset.messageId, 10) || 0);
+        });
+        return maxId;
+    }
+
+    function buildAttachmentCardHtml(att, caption) {
+        if (typeof window.buildShareAttachmentBubbleHtml === 'function') {
+            return window.buildShareAttachmentBubbleHtml(att, caption || '');
+        }
+        return '';
+    }
+
+    function buildMessageHtml(msg) {
+        const isOwn = msg.is_own;
+        const hasAttachment = !!(msg.has_attachment && msg.attachment);
+        const editedBadge = msg.is_edited
+            ? '<span class="woody-message-edited">изменено</span>'
+            : '';
+        let menu = '';
+        if (isOwn) {
+            const editBtn = hasAttachment ? '' : `
+                <button type="button" class="woody-message-menu-btn" data-action="edit" title="Изменить" aria-label="Изменить">✎</button>`;
+            menu = `
+            <div class="woody-message-menu">
+                ${editBtn}
+                <button type="button" class="woody-message-menu-btn" data-action="delete" title="Удалить" aria-label="Удалить">✕</button>
+            </div>`;
+        }
+
+        let bubbleBody = '';
+        if (hasAttachment) {
+            bubbleBody += buildAttachmentCardHtml(msg.attachment, msg.text || '');
+        } else {
+            bubbleBody += `<p class="woody-message-text">${escapeHtml(msg.text || '')}</p>`;
+        }
+
+        return `
+        <div class="woody-message ${isOwn ? 'woody-message-own' : 'woody-message-other'}${hasAttachment ? ' woody-message--attachment' : ''}"
+             data-message-id="${msg.id}"
+             data-is-own="${isOwn ? '1' : '0'}"
+             data-has-attachment="${hasAttachment ? '1' : '0'}">
+            <div class="woody-message-inner">
+                <div class="woody-message-bubble">
+                    ${bubbleBody}
+                    <div class="woody-message-meta">
+                        <span class="woody-message-time">${msg.created_at}</span>
+                        ${editedBadge}
+                    </div>
+                </div>
+                ${menu}
+            </div>
+        </div>`;
+    }
+
+    function addChatMessage(msg) {
+        const list = getMessagesList();
+        if (!list || !msg.id) return false;
+        if (list.querySelector(`[data-message-id="${msg.id}"]`)) return false;
+
+        const empty = list.querySelector('.woody-chat-empty');
+        if (empty) empty.remove();
+
+        list.insertAdjacentHTML('beforeend', buildMessageHtml(msg));
+        window.__chatLastMessageId = Math.max(window.__chatLastMessageId || 0, msg.id);
+        return true;
+    }
+
+    function updateChatMessage(msg) {
+        const row = document.querySelector(`[data-message-id="${msg.id}"]`);
+        if (!row) return;
+        const textEl = row.querySelector('.woody-message-text');
+        const meta = row.querySelector('.woody-message-meta');
+        if (textEl) textEl.textContent = msg.text;
+        if (meta) {
+            let edited = meta.querySelector('.woody-message-edited');
+            if (msg.is_edited) {
+                if (!edited) {
+                    edited = document.createElement('span');
+                    edited.className = 'woody-message-edited';
+                    edited.textContent = 'изменено';
+                    meta.appendChild(edited);
+                }
+            } else if (edited) {
+                edited.remove();
+            }
+        }
+    }
+
+    function removeChatMessage(id) {
+        document.querySelector(`[data-message-id="${id}"]`)?.remove();
+    }
+
+    function appendOwnChatMessage(data) {
+        addChatMessage({
+            id: data.message_id || data.id,
+            text: data.text || '',
+            is_own: true,
+            created_at: data.created_at,
+            is_edited: !!data.is_edited,
+            has_attachment: !!data.has_attachment,
+            attachment: data.attachment || null,
+        });
+        scrollChatToBottom();
+    }
+
+    window.appendSharedChatMessage = function (data) {
+        if (!data || !currentUserId) return;
+        if (String(data.recipient_id) !== String(currentUserId)) return;
+        appendOwnChatMessage(data);
+        if (data.server_time) window.__chatSyncSince = data.server_time;
+    };
+
+    function bindChatEvents() {
+        const list = getMessagesList();
+        if (!list || list.dataset.bound) return;
+        list.dataset.bound = '1';
+
+        list.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const row = btn.closest('.woody-message');
+            if (!row || row.dataset.isOwn !== '1') return;
+
+            if (btn.dataset.action === 'edit') startEditMessage(row);
+            if (btn.dataset.action === 'delete') deleteMessage(row);
+        });
+    }
+
+    function startEditMessage(row) {
+        if (row.dataset.hasAttachment === '1') return;
+        if (row.classList.contains('is-editing')) return;
+        const textEl = row.querySelector('.woody-message-text');
+        const bubble = row.querySelector('.woody-message-bubble');
+        const original = textEl.textContent;
+        const wasEdited = !!row.querySelector('.woody-message-edited');
+        row.classList.add('is-editing');
+
+        bubble.innerHTML = `
+            <textarea class="woody-message-edit-input"></textarea>
+            <div class="woody-message-edit-actions">
+                <button type="button" class="woody-btn woody-btn-sm woody-btn-ghost" data-edit-cancel>Отмена</button>
+                <button type="button" class="woody-btn woody-btn-sm woody-btn-primary" data-edit-save>Сохранить</button>
+            </div>`;
+
+        const input = bubble.querySelector('.woody-message-edit-input');
+        input.value = original;
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+
+        bubble.querySelector('[data-edit-cancel]').onclick = () => {
+            row.classList.remove('is-editing');
+            restoreMessageBubble(row, original, wasEdited);
+        };
+
+        bubble.querySelector('[data-edit-save]').onclick = async () => {
+            const text = input.value.trim();
+            if (!text) return;
+            const id = row.dataset.messageId;
+            try {
+                const response = await fetch(`/messages/edit/${id}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `text=${encodeURIComponent(text)}`,
+                });
+                const data = await response.json();
+                if (data.success) {
+                    row.classList.remove('is-editing');
+                    restoreMessageBubble(row, data.text, true);
+                    if (data.server_time) window.__chatSyncSince = data.server_time;
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+    }
+
+    function restoreMessageBubble(row, text, isEdited) {
+        const time = row.querySelector('.woody-message-time')?.textContent || '';
+        const editedHtml = isEdited ? '<span class="woody-message-edited">изменено</span>' : '';
+        row.querySelector('.woody-message-bubble').innerHTML = `
+            <p class="woody-message-text">${escapeHtml(text)}</p>
+            <div class="woody-message-meta">
+                <span class="woody-message-time">${time}</span>
+                ${editedHtml}
+            </div>`;
+    }
+
+    async function deleteMessage(row) {
+        if (!confirm('Удалить сообщение?')) return;
+        const id = row.dataset.messageId;
+        try {
+            const response = await fetch(`/messages/delete/${id}/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCookie('csrftoken') },
+            });
+            const data = await response.json();
+            if (data.success) {
+                row.remove();
+                window.__chatSyncSince = new Date().toISOString();
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    function stopChatPolling() {
+        if (window.__chatPollInterval) {
+            clearInterval(window.__chatPollInterval);
+            window.__chatPollInterval = null;
+        }
+    }
+
+    function startChatPolling(conversationId, isGuest) {
+        stopChatPolling();
+        window.__chatLastMessageId = getLastMessageId();
+        window.__chatSyncSince = new Date().toISOString();
+        const syncUrl = isGuest
+            ? (id, lastId) => `/messages/guest/sync/${id}/${lastId}/`
+            : (id, lastId) => `/messages/sync/${id}/${lastId}/?since=${encodeURIComponent(window.__chatSyncSince || '')}`;
+
+        window.__chatPollInterval = setInterval(async () => {
+            try {
+                const lastId = window.__chatLastMessageId || 0;
+                const url = isGuest
+                    ? syncUrl(conversationId, lastId)
+                    : syncUrl(conversationId, lastId);
+                const response = await fetch(url);
+                const data = await response.json();
+                if (!data.success) return;
+
+                let changed = false;
+                if (isGuest) {
+                    (data.messages || []).forEach(msg => {
+                        if (msg.is_own) return;
+                        if (addChatMessage(msg)) changed = true;
+                    });
+                } else {
+                    (data.messages || []).forEach(msg => {
+                        if (addChatMessage(msg)) changed = true;
+                    });
+                    (data.updated || []).forEach(msg => {
+                        updateChatMessage(msg);
+                        changed = true;
+                    });
+                    (data.deleted || []).forEach(id => {
+                        removeChatMessage(id);
+                        changed = true;
+                    });
+                    if (data.server_time) window.__chatSyncSince = data.server_time;
+                }
+                if (changed) scrollChatToBottom();
+            } catch (err) {
+                console.error(err);
+            }
+        }, 1200);
+    }
+
+    function initChatPanel() {
+        const root = getConversationRoot();
+        if (!root) return;
+        const conversationId = root.dataset.conversationId || root.dataset.guestConversationId;
+        const isGuest = !!root.dataset.guestConversationId;
+        if (!conversationId) return;
+
+        bindChatEvents();
+        startChatPolling(conversationId, isGuest);
+        scrollChatToBottom();
+        refreshMessageUnreadBadges();
+    }
+
+    async function loadGuestConversation(conversationId, guestName) {
+        currentUserId = null;
+        currentGuestConversationId = conversationId;
+        stopChatPolling();
+        try {
+            const response = await fetch(`/messages/guest/chat/${conversationId}/`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!response.ok) return;
+            container.innerHTML = await response.text();
+            showChatPanel();
+            const name = guestName
+                || document.querySelector(`[data-guest-conversation-id="${conversationId}"]`)?.dataset.guestName
+                || 'Гость';
+            header.innerHTML = `<div><h2>${escapeHtml(name)}</h2><p>Гостевое сообщение</p></div>`;
+            initChatPanel();
+            history.pushState({}, '', `/messages/guest/chat/${conversationId}/`);
+            refreshMessageUnreadBadges();
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    function refreshMessageUnreadBadges() {
+        return fetch('/messages/unread-count/', {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        })
+        .then(r => r.json())
+        .then(data => {
+            const n = data.unread_messages_count || 0;
+            document.querySelectorAll('.js-messages-unread-badge').forEach(el => el.remove());
+            if (n <= 0) return;
+            document.querySelectorAll('[data-unread-messages-anchor]').forEach(anchor => {
+                const badge = document.createElement('span');
+                badge.className = anchor.dataset.unreadBadgeClass || 'woody-badge js-messages-unread-badge';
+                if (anchor.dataset.unreadBadgeStyle) badge.style.cssText = anchor.dataset.unreadBadgeStyle;
+                if (anchor.querySelector('h1')) badge.id = 'messagesPageUnreadBadge';
+                badge.textContent = n;
+                anchor.appendChild(badge);
+            });
+        })
+        .catch(() => {});
+    }
+
+    async function loadConversation(userId, username) {
+        currentUserId = userId;
+        currentGuestConversationId = null;
+        stopChatPolling();
+        try {
+            const response = await fetch(`/messages/${userId}/`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!response.ok) return;
+            container.innerHTML = await response.text();
+            showChatPanel();
+            const name = username
+                || document.querySelector(`[data-user-id="${userId}"]`)?.dataset.username
+                || 'Чат';
+            header.innerHTML = `<div><h2>${escapeHtml(name)}</h2><p>Личные сообщения</p></div>`;
+            initChatPanel();
+            history.pushState({}, '', `/messages/${userId}/`);
+            refreshMessageUnreadBadges();
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.woody-chat-item').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                document.querySelectorAll('.woody-chat-item').forEach(el => {
+                    el.classList.remove('is-active', 'is-unread');
+                });
+                link.classList.add('is-active');
+                link.classList.remove('is-unread');
+                if (link.dataset.guestConversationId) {
+                    loadGuestConversation(link.dataset.guestConversationId, link.dataset.guestName);
+                    return;
+                }
+                if (link.dataset.userId) {
+                    loadConversation(link.dataset.userId, link.dataset.username);
+                }
+            });
+        });
+
+        if (currentGuestConversationId && getMessagesList()) {
+            showChatPanel();
+            initChatPanel();
+        } else if (currentUserId && getMessagesList()) {
+            showChatPanel();
+            initChatPanel();
+        } else {
+            const guestMatch = window.location.pathname.match(/\/messages\/guest\/chat\/(\d+)\/?$/);
+            const userMatch = window.location.pathname.match(/\/messages\/(\d+)\/?$/);
+            if (guestMatch) loadGuestConversation(guestMatch[1]);
+            else if (userMatch) loadConversation(userMatch[1]);
+        }
+
+        messageForm?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = messageInput.value.trim();
+            if (!text) return;
+
+            try {
+                let response;
+                if (currentGuestConversationId) {
+                    if (!text) return;
+                    response = await fetch(`/messages/guest/chat/${currentGuestConversationId}/send/`, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCookie('csrftoken'),
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: `text=${encodeURIComponent(text)}`,
+                    });
+                } else if (currentUserId) {
+                    response = await fetch(`/messages/send/${currentUserId}/`, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCookie('csrftoken'),
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: `text=${encodeURIComponent(text)}`,
+                    });
+                } else {
+                    return;
+                }
+                const data = await response.json();
+                if (data.success) {
+                    messageInput.value = '';
+                    appendOwnChatMessage({
+                        id: data.id || data.message_id,
+                        text: data.text,
+                        is_own: true,
+                        created_at: data.created_at,
+                    });
+                    if (data.server_time) window.__chatSyncSince = data.server_time;
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        });
+    });
+})();
+</script>
+{% endblock %}
+

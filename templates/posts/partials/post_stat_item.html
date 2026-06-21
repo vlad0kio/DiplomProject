@@ -1,0 +1,4 @@
+<span class="post-stat post-stat--{{ kind }} {% if kind == 'likes' %}likes-count{% else %}comments-count{% endif %}" title="{{ title }}">
+    {% include 'posts/partials/stat_icon.html' with icon=kind %}
+    <span class="post-stat__value">{{ value }}</span>
+</span>

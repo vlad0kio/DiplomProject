@@ -1,0 +1,57 @@
+{% if query %}
+    {% if results %}
+    <div class="user-search-results">
+        {% for user in results %}
+        <div class="woody-result-row">
+            <a href="{% url 'profile' user.username %}" class="woody-request-user">
+                <div class="woody-avatar woody-avatar-md">
+                    {% if user.profile.avatar %}
+                    <img src="{{ user.profile.avatar.url }}" alt="">
+                    {% else %}
+                    {{ user.username|first|upper }}
+                    {% endif %}
+                </div>
+                <div>
+                    <strong>{{ user.get_full_name|default:user.username }}</strong>
+                    <span>@{{ user.username }}</span>
+                </div>
+            </a>
+            <div class="user-search-results__actions">
+                {% if user.is_following %}
+                <button type="button" class="woody-btn woody-btn-sm woody-btn-ghost is-following"
+                        onclick="toggleFollow({{ user.id }}, this)">Подписка оформлена</button>
+                {% else %}
+                <button type="button" class="woody-btn woody-btn-sm woody-btn-primary"
+                        onclick="toggleFollow({{ user.id }}, this)">Подписаться</button>
+                {% endif %}
+                {% if user.is_friend %}
+                <span class="woody-btn woody-btn-sm woody-btn-ghost" style="cursor: default;">Друг</span>
+                {% elif user.sent_request %}
+                <button type="button" class="woody-btn woody-btn-sm woody-btn-ghost"
+                        data-user-id="{{ user.id }}" data-friend-state="pending"
+                        onclick="cancelFriendRequest({{ user.id }}, this)">Отменить запрос</button>
+                {% elif user.received_request %}
+                <button type="button" class="woody-btn woody-btn-sm woody-btn-success"
+                        onclick="acceptFriendRequest({{ user.received_request.id }})">Принять</button>
+                {% else %}
+                <button type="button" class="woody-btn woody-btn-sm woody-btn-primary"
+                        data-user-id="{{ user.id }}" data-friend-state="none"
+                        onclick="sendFriendRequest({{ user.id }}, this)">В друзья</button>
+                {% endif %}
+                <a href="{% url 'conversation' user.id %}" class="woody-btn woody-btn-sm woody-btn-ghost">Написать</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="woody-empty">
+        <h3>Никого не найдено</h3>
+        <p>Попробуйте другой запрос</p>
+    </div>
+    {% endif %}
+{% else %}
+<div class="woody-empty">
+    <h3>Кого ищем?</h3>
+    <p>Введите имя или логин мастера в поле выше</p>
+</div>
+{% endif %}

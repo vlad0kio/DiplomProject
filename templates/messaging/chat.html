@@ -1,0 +1,64 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Чат с {{ other_user.username }} — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="woody-page-wide">
+    <div class="woody-panel woody-chat-main" style="min-height: 70vh;">
+        <div class="woody-chat-header">
+            <a href="{% url 'messages' %}" class="woody-back-link woody-back-link--inline">
+                <span class="woody-back-link__arrow" aria-hidden="true">←</span>
+                Назад
+            </a>
+            <div class="woody-avatar woody-avatar-md">
+                {% if other_user.profile.avatar %}
+                <img src="{{ other_user.profile.avatar.url }}" alt="">
+                {% else %}
+                {{ other_user.username|first|upper }}
+                {% endif %}
+            </div>
+            <div>
+                <h2>{{ other_user.username }}</h2>
+                <p>{% if other_user.profile.is_online %}В сети{% else %}Не в сети{% endif %}</p>
+            </div>
+        </div>
+        <div class="woody-chat-messages">
+            {% include 'messaging/conversation.html' %}
+        </div>
+        <form class="woody-chat-compose" id="chat-form-full">
+            <input type="text" id="message-input-full" class="woody-input" placeholder="Напишите сообщение..." required autocomplete="off">
+            <button type="submit" class="woody-btn woody-btn-primary">Отправить</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('chat-form-full').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const input = document.getElementById('message-input-full');
+    const text = input.value.trim();
+    if (!text) return;
+    try {
+        const response = await fetch('{% url "send_message" other_user.id %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `text=${encodeURIComponent(text)}`
+        });
+        const data = await response.json();
+        if (data.success) {
+            input.value = '';
+            if (typeof appendOwnChatMessage === 'function') {
+                appendOwnChatMessage(data);
+            }
+        }
+    } catch (err) {
+        console.error(err);
+    }
+});
+</script>
+{% endblock %}

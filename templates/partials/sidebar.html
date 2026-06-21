@@ -1,0 +1,48 @@
+<aside class="woody-panel woody-sidebar">
+    <a href="{% url 'profile' user.username %}" class="woody-sidebar-user">
+        <div class="woody-avatar woody-avatar-md">
+            {% if user.profile.avatar %}
+            <img src="{{ user.profile.avatar.url }}" alt="">
+            {% else %}
+            <span>{{ user.username|first|upper }}</span>
+            {% endif %}
+        </div>
+        <div>
+            <strong>{{ user.get_full_name|default:user.username }}</strong>
+            <span>@{{ user.username }}</span>
+        </div>
+    </a>
+
+    <nav class="woody-nav" aria-label="Навигация">
+        <a href="{% url 'feed' %}" class="woody-nav-link {% if request.resolver_match.url_name == 'feed' %}is-active{% endif %}">Лента</a>
+        <a href="{% url 'profile' user.username %}" class="woody-nav-link {% if request.resolver_match.url_name == 'profile' %}is-active{% endif %}">Мой профиль</a>
+        <a href="{% url 'friends' %}" class="woody-nav-link {% if request.resolver_match.url_name == 'friends' %}is-active{% endif %}">
+            Друзья
+            {% if friend_requests_count %}<span class="woody-badge">{{ friend_requests_count }}</span>{% endif %}
+        </a>
+        <a href="{% url 'messages' %}" class="woody-nav-link {% if request.resolver_match.url_name == 'messages' or request.resolver_match.url_name == 'conversation' or request.resolver_match.url_name == 'guest_conversation_reply' %}is-active{% endif %}" data-unread-messages-anchor data-unread-badge-class="woody-badge js-messages-unread-badge">
+            Сообщения
+            {% if unread_messages_count %}
+            <span class="woody-badge js-messages-unread-badge">{{ unread_messages_count }}</span>
+            {% endif %}
+        </a>
+        <a href="{% url 'notifications' %}" class="woody-nav-link {% if request.resolver_match.url_name == 'notifications' %}is-active{% endif %}">
+            Уведомления
+            {% if unread_notifications_count %}<span class="woody-badge">{{ unread_notifications_count }}</span>{% endif %}
+        </a>
+        <a href="{% url 'search' %}" class="woody-nav-link">Поиск</a>
+        <a href="{% url 'festival_list' %}" class="woody-nav-link {% if request.resolver_match.url_name == 'festival_list' or request.resolver_match.url_name == 'festival_detail' %}is-active{% endif %}">Фестивали</a>
+        <a href="{% url 'support_chat' %}" class="woody-nav-link {% if request.resolver_match.url_name == 'support_chat' %}is-active{% endif %}">Поддержка</a>
+        <a href="{% url 'settings' %}" class="woody-nav-link {% if request.resolver_match.url_name == 'settings' %}is-active{% endif %}">Настройки</a>
+    </nav>
+
+    <div class="woody-sidebar-actions">
+        <button type="button" class="woody-btn woody-btn-primary woody-btn-block" onclick="typeof openCreatePostModal === 'function' && openCreatePostModal()">Создать пост</button>
+        <a href="{% url 'search_friends' %}" class="woody-btn woody-btn-ghost woody-btn-block">Найти мастеров</a>
+    </div>
+
+    <form method="post" action="{% url 'logout' %}" class="woody-sidebar-logout">
+        {% csrf_token %}
+        <button type="submit" class="woody-nav-link woody-nav-link-muted">Выйти</button>
+    </form>
+</aside>

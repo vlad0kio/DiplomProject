@@ -1,0 +1,66 @@
+{% extends base_template %}
+
+{% block title %}Фестивали — {{ site_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+{% include 'events/partials/festival_styles.html' %}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="festivals-page">
+    <header class="festivals-hero">
+        <div class="festivals-hero__inner">
+            <h1>Фестивали и мероприятия</h1>
+            <p>Выставки мастеров, ярмарки и встречи сообщества любителей деревообработки</p>
+            <div class="festivals-hero__actions">
+                {% if user.is_authenticated %}
+                <a href="{% url 'festival_propose' %}" class="woody-btn woody-btn-primary">Предложить фестиваль</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    {% if festivals %}
+    <section class="festivals-section">
+        <h2 class="festivals-section__title">Актуальные события</h2>
+        <div class="festivals-grid">
+            {% for festival in festivals %}
+            {% include 'events/partials/festival_card.html' with festival=festival %}
+            {% endfor %}
+        </div>
+        {% if page_obj.has_other_pages %}
+        <nav class="festivals-pagination">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}" class="woody-btn woody-btn-ghost woody-btn-sm">← Назад</a>
+            {% endif %}
+            <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}" class="woody-btn woody-btn-ghost woody-btn-sm">Далее →</a>
+            {% endif %}
+        </nav>
+        {% endif %}
+    </section>
+    {% else %}
+    <div class="festivals-empty woody-panel">
+        <h3>Пока нет запланированных фестивалей</h3>
+        <p>{% if user.is_authenticated %}Следите за обновлениями или предложите своё мероприятие администраторам{% else %}Следите за обновлениями — новые мероприятия появятся здесь{% endif %}</p>
+        {% if user.is_authenticated %}
+        <a href="{% url 'festival_propose' %}" class="woody-btn woody-btn-primary">Предложить фестиваль</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if past_festivals %}
+    <section class="festivals-section festivals-section--past">
+        <h2 class="festivals-section__title">Прошедшие</h2>
+        <div class="festivals-grid festivals-grid--compact">
+            {% for festival in past_festivals %}
+            {% include 'events/partials/festival_card.html' with festival=festival compact=True %}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

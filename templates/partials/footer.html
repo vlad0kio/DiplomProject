@@ -1,0 +1,16 @@
+<footer class="woody-footer">
+    <div class="woody-footer-inner">
+        <p class="woody-footer-brand"><strong>{{ site_name }}</strong></p>
+        <nav class="woody-footer-links">
+            <a href="{% url 'feed' %}">Лента</a>
+            {% if user.is_authenticated %}
+            <a href="{% url 'friends' %}">Друзья</a>
+            <a href="{% url 'settings' %}">Настройки</a>
+            {% else %}
+            <a href="{% url 'login' %}">Вход</a>
+            <a href="{% url 'register' %}">Регистрация</a>
+            {% endif %}
+        </nav>
+        <p class="woody-footer-copy">© {% now "Y" %}</p>
+    </div>
+</footer>

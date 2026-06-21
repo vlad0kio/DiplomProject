@@ -1,0 +1,7 @@
+<button type="button" class="report-flag-btn" title="Пожаловаться" aria-label="Пожаловаться"
+        {% if stop_propagation %}onclick="event.stopPropagation(); openReportModal('{{ report_type }}', {{ target_id }})"{% else %}onclick="openReportModal('{{ report_type }}', {{ target_id }})"{% endif %}>
+    <svg class="report-flag-btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M5 21V4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M5 4h13.5l-2.2 3.5 2.2 3.5H5V4z" fill="currentColor"/>
+    </svg>
+</button>

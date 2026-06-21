@@ -1,0 +1,66 @@
+<script>
+(function() {
+    function openDatePicker(input) {
+        input.focus({ preventScroll: true });
+        if (typeof input.showPicker === 'function') {
+            try {
+                input.showPicker();
+            } catch (err) {
+                /* ignore: browser may block without user gesture */
+            }
+        }
+    }
+
+    function updateEmptyState(wrap, input) {
+        if (!wrap) return;
+        if (input.value) {
+            wrap.removeAttribute('data-empty');
+        } else {
+            wrap.setAttribute('data-empty', '');
+        }
+    }
+
+    function enhanceDateInput(input) {
+        if (!input || input.dataset.woodyDateEnhanced) return;
+        input.dataset.woodyDateEnhanced = '1';
+
+        let wrap = input.closest('.woody-date-field');
+        if (!wrap) {
+            wrap = document.createElement('div');
+            wrap.className = 'woody-date-field';
+            input.parentNode.insertBefore(wrap, input);
+            wrap.appendChild(input);
+        }
+
+        updateEmptyState(wrap, input);
+        input.addEventListener('input', () => updateEmptyState(wrap, input));
+        input.addEventListener('change', () => updateEmptyState(wrap, input));
+
+        input.addEventListener('mousedown', (e) => {
+            if (!input.value) {
+                e.preventDefault();
+                openDatePicker(input);
+            }
+        });
+
+        input.addEventListener('click', () => {
+            openDatePicker(input);
+        });
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openDatePicker(input);
+            }
+        });
+    }
+
+    function initDateInputs(root) {
+        (root || document).querySelectorAll('input[type="date"]').forEach(enhanceDateInput);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => initDateInputs());
+
+    window.initWoodyDateInputs = initDateInputs;
+})();
+</script>

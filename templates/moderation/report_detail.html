@@ -1,0 +1,120 @@
+{% extends 'moderation/base.html' %}
+
+{% block title %}Жалоба #{{ report.id }} — Модерация{% endblock %}
+
+{% block mod_content %}
+<div class="moderation-page">
+    <a href="{% url 'moderation_dashboard' %}" class="woody-back-link">
+        <span class="woody-back-link__arrow" aria-hidden="true">←</span>
+        К списку жалоб
+    </a>
+
+    <div class="moderation-header">
+        <h1>Жалоба #{{ report.id }}</h1>
+        <span class="moderation-card__status moderation-card__status--{{ report.status }}">
+            {{ report.get_status_display }}
+        </span>
+    </div>
+
+    <div class="moderation-detail-grid">
+        <section class="moderation-panel">
+            <h2>Детали жалобы</h2>
+            <dl>
+                <dt>Тип</dt>
+                <dd>{{ report.get_report_type_display }}</dd>
+                <dt>Причина</dt>
+                <dd>{{ report.get_reason_display }}</dd>
+                <dt>Автор жалобы</dt>
+                <dd><a href="{% url 'profile' report.reporter.username %}">@{{ report.reporter.username }}</a></dd>
+                <dt>Дата</dt>
+                <dd>{{ report.created_at|date:"d.m.Y H:i" }}</dd>
+                {% if report.details %}
+                <dt>Комментарий</dt>
+                <dd>{{ report.details|linebreaksbr }}</dd>
+                {% endif %}
+                {% if report.moderator %}
+                <dt>Модератор</dt>
+                <dd>@{{ report.moderator.username }}</dd>
+                {% endif %}
+                {% if report.moderator_note %}
+                <dt>Заметка</dt>
+                <dd>{{ report.moderator_note|linebreaksbr }}</dd>
+                {% endif %}
+            </dl>
+        </section>
+
+        <section class="moderation-panel">
+            <h2>Объект жалобы</h2>
+            {% if target_summary.exists %}
+            <dl>
+                <dt>Название</dt>
+                <dd>
+                    <a href="{{ target_summary.url }}">{{ target_summary.title }}</a>
+                </dd>
+                <dt>Владелец</dt>
+                <dd>
+                    <a href="{% url 'profile' target_summary.owner_username %}">@{{ target_summary.owner_username }}</a>
+                </dd>
+                {% if target_summary.is_active == False %}
+                <dt>Статус</dt>
+                <dd>Заблокирован / скрыт</dd>
+                {% endif %}
+            </dl>
+            {% else %}
+            <p style="color:var(--text-muted);margin:0;">Объект удалён или недоступен.</p>
+            {% endif %}
+
+            {% if report.status == 'pending' %}
+            <form method="post" action="{% url 'moderation_report_action' report.id %}" class="moderation-action-form" style="margin-top:16px;">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'moderation_report_detail' report.id %}">
+                <label for="moderatorNote">Заметка модератора (необязательно)</label>
+                <textarea class="woody-input" id="moderatorNote" name="note" maxlength="500"
+                          placeholder="Причина решения…"></textarea>
+                <div class="moderation-action-btns">
+                    <button type="submit" name="action" value="dismiss" class="woody-btn woody-btn-ghost">
+                        Отклонить жалобу
+                    </button>
+                    <button type="submit" name="action" value="resolve" class="woody-btn woody-btn-ghost">
+                        Отметить решённой
+                    </button>
+                    {% if target_summary.exists %}
+                    <button type="submit" name="action" value="delete_content" class="woody-btn"
+                            style="background:var(--danger-color,#c0392b);color:#fff;border:none;"
+                            onclick="return confirm('Применить санкцию к объекту жалобы?');">
+                        {% if report.report_type == 'profile' %}
+                        Заблокировать аккаунт
+                        {% elif report.report_type == 'product' %}
+                        Скрыть товар
+                        {% else %}
+                        Удалить пост
+                        {% endif %}
+                    </button>
+                    {% endif %}
+                </div>
+            </form>
+            {% endif %}
+        </section>
+    </div>
+
+    {% if related_reports|length > 1 %}
+    <section class="moderation-panel" style="margin-top:16px;">
+        <h2>Другие жалобы на этот объект</h2>
+        <div class="moderation-list">
+            {% for rel in related_reports %}
+            {% if rel.id != report.id %}
+            <article class="moderation-card" style="box-shadow:none;">
+                <p class="moderation-card__meta" style="margin:0;">
+                    #{{ rel.id }} · @{{ rel.reporter.username }} ·
+                    {{ rel.get_reason_display }} ·
+                    {{ rel.get_status_display }} ·
+                    {{ rel.created_at|date:"d.m.Y" }}
+                </p>
+            </article>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

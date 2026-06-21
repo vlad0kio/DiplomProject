@@ -1,0 +1,38 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Предложить фестиваль — {{ site_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+{% include 'events/partials/festival_styles.html' %}
+{% include 'events/partials/festival_form_styles.html' %}
+.festival-propose-wrap { max-width: 720px; margin: 0 auto; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="festivals-page festival-propose-wrap">
+    <a href="{% url 'festival_list' %}" class="woody-back-link" style="margin-bottom: 20px;">
+        <span class="woody-back-link__arrow" aria-hidden="true">←</span>
+        К фестивалям
+    </a>
+
+    <div class="woody-panel festival-form" style="padding: 28px;">
+        <h1 style="margin: 0 0 8px; font-size: 1.5rem;">Предложить фестиваль</h1>
+        <p style="margin: 0 0 24px; color: var(--text-secondary); font-size: 0.95rem;">
+            Заполните все данные о мероприятии — как при создании фестиваля. Администраторы рассмотрят заявку и опубликуют её на сайте.
+        </p>
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% include 'events/partials/festival_form_fields.html' with form_mode='propose' %}
+            <button type="submit" class="woody-btn woody-btn-primary" style="margin-top: 16px;">Отправить предложение</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% include 'events/partials/festival_form_script.html' %}
+{% include 'partials/woody_date_inputs.js.html' %}
+{% endblock %}

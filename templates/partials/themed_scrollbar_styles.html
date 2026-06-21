@@ -1,0 +1,146 @@
+/* Тематические полосы прокрутки (светлая / тёмная тема) */
+:root {
+    --scrollbar-size: 8px;
+    --scrollbar-thumb: rgba(193, 127, 89, 0.75);
+    --scrollbar-thumb-hover: var(--primary-color, #c17f59);
+    --scrollbar-thumb-active: var(--primary-dark, #a66b47);
+    --scrollbar-track: transparent;
+}
+
+.dark-theme {
+    --scrollbar-thumb: rgba(212, 160, 136, 0.8);
+    --scrollbar-thumb-hover: rgba(212, 160, 136, 0.95);
+    --scrollbar-thumb-active: rgba(193, 127, 89, 0.95);
+    --scrollbar-track: rgba(255, 255, 255, 0.04);
+}
+
+.woody-scrollbar,
+textarea,
+.woody-textarea,
+.woody-message-edit-input,
+.post-textarea,
+.comments-list,
+.profile-ig-modal-comments-host .comments-list,
+.profile-ig-modal-body-scroll,
+.woody-chat-list-scroll,
+.woody-chat-messages,
+.modal-content,
+.woody-notifications-list {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.woody-scrollbar::-webkit-scrollbar,
+textarea::-webkit-scrollbar,
+.woody-textarea::-webkit-scrollbar,
+.woody-message-edit-input::-webkit-scrollbar,
+.post-textarea::-webkit-scrollbar,
+.comments-list::-webkit-scrollbar,
+.profile-ig-modal-comments-host .comments-list::-webkit-scrollbar,
+.profile-ig-modal-body-scroll::-webkit-scrollbar,
+.woody-chat-list-scroll::-webkit-scrollbar,
+.woody-chat-messages::-webkit-scrollbar,
+.modal-content::-webkit-scrollbar,
+.woody-notifications-list::-webkit-scrollbar {
+    width: var(--scrollbar-size);
+    height: var(--scrollbar-size);
+}
+
+.woody-scrollbar::-webkit-scrollbar-track,
+textarea::-webkit-scrollbar-track,
+.woody-textarea::-webkit-scrollbar-track,
+.woody-message-edit-input::-webkit-scrollbar-track,
+.post-textarea::-webkit-scrollbar-track,
+.comments-list::-webkit-scrollbar-track,
+.profile-ig-modal-comments-host .comments-list::-webkit-scrollbar-track,
+.profile-ig-modal-body-scroll::-webkit-scrollbar-track,
+.woody-chat-list-scroll::-webkit-scrollbar-track,
+.woody-chat-messages::-webkit-scrollbar-track,
+.modal-content::-webkit-scrollbar-track,
+.woody-notifications-list::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+    border-radius: 999px;
+    margin: 4px;
+}
+
+.woody-scrollbar::-webkit-scrollbar-thumb,
+textarea::-webkit-scrollbar-thumb,
+.woody-textarea::-webkit-scrollbar-thumb,
+.woody-message-edit-input::-webkit-scrollbar-thumb,
+.post-textarea::-webkit-scrollbar-thumb,
+.comments-list::-webkit-scrollbar-thumb,
+.profile-ig-modal-comments-host .comments-list::-webkit-scrollbar-thumb,
+.profile-ig-modal-body-scroll::-webkit-scrollbar-thumb,
+.woody-chat-list-scroll::-webkit-scrollbar-thumb,
+.woody-chat-messages::-webkit-scrollbar-thumb,
+.modal-content::-webkit-scrollbar-thumb,
+.woody-notifications-list::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    background: linear-gradient(
+        180deg,
+        rgba(193, 127, 89, 0.9) 0%,
+        rgba(166, 107, 71, 0.92) 50%,
+        rgba(107, 144, 128, 0.8) 100%
+    );
+    min-height: 32px;
+}
+
+.dark-theme .woody-scrollbar::-webkit-scrollbar-thumb,
+.dark-theme textarea::-webkit-scrollbar-thumb,
+.dark-theme .woody-textarea::-webkit-scrollbar-thumb,
+.dark-theme .woody-message-edit-input::-webkit-scrollbar-thumb,
+.dark-theme .post-textarea::-webkit-scrollbar-thumb,
+.dark-theme .comments-list::-webkit-scrollbar-thumb,
+.dark-theme .profile-ig-modal-comments-host .comments-list::-webkit-scrollbar-thumb,
+.dark-theme .profile-ig-modal-body-scroll::-webkit-scrollbar-thumb,
+.dark-theme .woody-chat-list-scroll::-webkit-scrollbar-thumb,
+.dark-theme .woody-chat-messages::-webkit-scrollbar-thumb,
+.dark-theme .modal-content::-webkit-scrollbar-thumb,
+.dark-theme .woody-notifications-list::-webkit-scrollbar-thumb {
+    background: linear-gradient(
+        180deg,
+        rgba(212, 160, 136, 0.95) 0%,
+        rgba(193, 127, 89, 0.9) 50%,
+        rgba(143, 179, 158, 0.85) 100%
+    );
+    background-clip: padding-box;
+}
+
+.woody-scrollbar::-webkit-scrollbar-thumb:hover,
+textarea::-webkit-scrollbar-thumb:hover,
+.woody-textarea::-webkit-scrollbar-thumb:hover,
+.woody-message-edit-input::-webkit-scrollbar-thumb:hover,
+.post-textarea::-webkit-scrollbar-thumb:hover,
+.comments-list::-webkit-scrollbar-thumb:hover,
+.profile-ig-modal-comments-host .comments-list::-webkit-scrollbar-thumb:hover,
+.profile-ig-modal-body-scroll::-webkit-scrollbar-thumb:hover,
+.woody-chat-list-scroll::-webkit-scrollbar-thumb:hover,
+.woody-chat-messages::-webkit-scrollbar-thumb:hover,
+.modal-content::-webkit-scrollbar-thumb:hover,
+.woody-notifications-list::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(
+        180deg,
+        var(--scrollbar-thumb-hover) 0%,
+        var(--primary-dark, #a66b47) 50%,
+        var(--secondary-color, #6b9080) 100%
+    );
+    background-clip: padding-box;
+}
+
+.woody-scrollbar::-webkit-scrollbar-thumb:active,
+textarea::-webkit-scrollbar-thumb:active,
+.woody-textarea::-webkit-scrollbar-thumb:active,
+.woody-message-edit-input::-webkit-scrollbar-thumb:active,
+.post-textarea::-webkit-scrollbar-thumb:active,
+.comments-list::-webkit-scrollbar-thumb:active,
+.profile-ig-modal-comments-host .comments-list::-webkit-scrollbar-thumb:active,
+.profile-ig-modal-body-scroll::-webkit-scrollbar-thumb:active,
+.woody-chat-list-scroll::-webkit-scrollbar-thumb:active,
+.woody-chat-messages::-webkit-scrollbar-thumb:active,
+.modal-content::-webkit-scrollbar-thumb:active,
+.woody-notifications-list::-webkit-scrollbar-thumb:active {
+    background: var(--scrollbar-thumb-active);
+    background-clip: padding-box;
+}

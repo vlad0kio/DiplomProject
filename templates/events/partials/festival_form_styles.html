@@ -1,0 +1,28 @@
+.festival-form { max-width: 720px; }
+.festival-form .woody-field { margin-bottom: 16px; }
+.festival-form label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 14px; }
+.festival-form .woody-input,
+.festival-form textarea,
+.festival-form select { width: 100%; box-sizing: border-box; }
+.festival-form textarea { min-height: 120px; resize: vertical; }
+.festival-form .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.festival-form .form-hint { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+.festival-form .checkbox-row { display: flex; align-items: center; gap: 8px; }
+.festival-form-section {
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border-color);
+}
+.festival-form-section:last-of-type {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+.festival-form-section h2 {
+    margin: 0 0 14px;
+    font-size: 1rem;
+    color: var(--text-primary);
+}
+@media (max-width: 560px) {
+    .festival-form .form-row { grid-template-columns: 1fr; }
+}

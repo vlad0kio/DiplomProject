@@ -1,0 +1,33 @@
+{% load l10n %}
+{% if profile_user.profile.has_shop_location %}
+<section class="profile-shop-card" aria-label="Магазин на карте">
+    <div class="profile-shop-card-head">
+        <h2>{{ profile_user.profile.shop_name|default:"Магазин" }}</h2>
+        {% if profile_user.profile.shop_address %}
+        <p class="profile-shop-address">{{ profile_user.profile.shop_address }}</p>
+        {% endif %}
+    </div>
+    <div class="profile-shop-map-wrap">
+        {% if yandex_maps_api_key %}
+        <div
+            id="profileShopMapView"
+            class="profile-shop-map-picker"
+            data-lat="{{ profile_user.profile.shop_latitude|unlocalize }}"
+            data-lng="{{ profile_user.profile.shop_longitude|unlocalize }}"
+            data-api-key="{{ yandex_maps_api_key }}"
+        ></div>
+        {% else %}
+        <iframe
+            class="profile-shop-map-iframe"
+            src="{{ profile_user.profile.yandex_map_embed_url }}"
+            allowfullscreen
+            loading="lazy"
+            title="Карта: {{ profile_user.profile.shop_name|default:profile_user.username }}"
+        ></iframe>
+        {% endif %}
+    </div>
+    <a href="{{ profile_user.profile.yandex_map_link }}" class="profile-shop-map-link" target="_blank" rel="noopener">
+        Открыть в Яндекс.Картах
+    </a>
+</section>
+{% endif %}

@@ -1,0 +1,102 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Настройки — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="woody-page">
+    <div class="woody-page-header">
+        <h1>Настройки профиля</h1>
+        <p>Фото, информация о себе и магазин на карте</p>
+    </div>
+
+    <div class="woody-panel" style="margin-bottom: 24px;">
+        <h2 class="woody-section-title">Основная информация</h2>
+
+        {% if form_error %}
+        <div class="woody-inline-notice woody-inline-notice--error">{{ form_error }}</div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" id="settingsProfileForm">
+            {% csrf_token %}
+
+            <div class="woody-form-group">
+                <label>Фото профиля</label>
+                <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+                    <div class="woody-avatar woody-avatar-lg">
+                        {% if user.profile.avatar %}
+                        <img src="{{ user.profile.avatar.url }}" alt="">
+                        {% else %}
+                        {{ user.username|first|upper }}
+                        {% endif %}
+                    </div>
+                    <div>
+                        {% include 'partials/woody_file_picker.html' with input_id='settingsAvatarInput' name='avatar' button_label='Выбрать фото' empty_label='Файл не выбран' hint='JPEG, PNG, WebP или GIF, до 5 МБ' %}
+                    </div>
+                </div>
+                {% if user.profile.avatar %}
+                <label class="woody-form-check">
+                    <input type="checkbox" name="remove_avatar" value="1">
+                    Удалить текущее фото
+                </label>
+                {% endif %}
+            </div>
+
+            <div class="woody-form-group">
+                <label>Имя пользователя</label>
+                <input type="text" class="woody-input" value="{{ user.username }}" readonly>
+                <p class="woody-form-hint">Имя пользователя нельзя изменить</p>
+            </div>
+
+            <div class="woody-form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" class="woody-input"
+                       value="{{ form.email|default:user.email }}">
+            </div>
+
+            <div class="woody-form-group">
+                <label for="first_name">Имя</label>
+                <input type="text" id="first_name" name="first_name" class="woody-input"
+                       value="{{ form.first_name|default:user.first_name }}">
+            </div>
+
+            <div class="woody-form-group">
+                <label for="last_name">Фамилия</label>
+                <input type="text" id="last_name" name="last_name" class="woody-input"
+                       value="{{ form.last_name|default:user.last_name }}">
+            </div>
+
+            <div class="woody-form-group">
+                <label for="bio">О себе</label>
+                <textarea id="bio" name="bio" class="woody-textarea">{{ form.bio|default:user.profile.bio }}</textarea>
+            </div>
+
+            <div class="woody-form-group">
+                <label for="location">Город / регион</label>
+                <input type="text" id="location" name="location" class="woody-input" maxlength="100"
+                       value="{{ form.location|default:user.profile.location }}">
+            </div>
+
+            <h2 class="woody-section-title" style="margin-top: 28px;">Магазин на Яндекс.Картах</h2>
+            {% include 'accounts/partials/shop_map_picker.html' with profile=user.profile form=form yandex_maps_api_key=yandex_maps_api_key %}
+
+            <button type="submit" class="woody-btn woody-btn-primary" style="margin-top: 20px;">Сохранить изменения</button>
+        </form>
+    </div>
+
+    <div class="woody-panel">
+        <h2 class="woody-section-title">Пароль</h2>
+        <p style="color: var(--text-secondary); font-size: 14px; margin: 0 0 14px;">
+            Смена пароля через email пока не подключена.
+        </p>
+        <button type="button" class="woody-btn woody-btn-ghost"
+                onclick="alert('Восстановление пароля будет добавлено позже');">
+            Сменить пароль
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% include 'partials/woody_file_picker.js.html' %}
+{% include 'accounts/partials/shop_map_picker.js.html' %}
+{% endblock %}

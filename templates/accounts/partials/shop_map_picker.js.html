@@ -1,0 +1,139 @@
+<script>
+(function () {
+    const root = document.getElementById('shopMapPickerRoot');
+    if (!root) return;
+
+    const latInput = document.getElementById('shopLatitude');
+    const lngInput = document.getElementById('shopLongitude');
+    const addressInput = document.getElementById('shop_address');
+    const apiKey = root.dataset.apiKey || '';
+    const mapEl = document.getElementById('shopYandexMap');
+    const clearBtn = document.getElementById('shopClearButton');
+    if (!mapEl || !latInput || !lngInput) return;
+
+    function parseCoord(raw, min, max) {
+        const num = parseFloat(raw);
+        if (!Number.isFinite(num)) return null;
+        if (num < min || num > max) return null;
+        return num;
+    }
+
+    function getValidInputCoords() {
+        const lat = parseCoord(latInput.value, -90, 90);
+        const lng = parseCoord(lngInput.value, -180, 180);
+        if (lat === null || lng === null) return null;
+        return [lat, lng];
+    }
+
+    function setCoords(lat, lng) {
+        latInput.value = Number(lat).toFixed(6);
+        lngInput.value = Number(lng).toFixed(6);
+        root.dataset.lat = latInput.value;
+        root.dataset.lng = lngInput.value;
+        root.dataset.hasPoint = '1';
+    }
+
+    function defaultCoords() {
+        return [
+            parseFloat(root.dataset.lat) || 55.755814,
+            parseFloat(root.dataset.lng) || 37.617635,
+        ];
+    }
+
+    function stripExtraMapControls(map) {
+        ['trafficControl', 'geolocationControl'].forEach(function (key) {
+            try {
+                if (map.controls.get(key)) map.controls.remove(key);
+            } catch (e) { /* ignore */ }
+        });
+    }
+
+    function initYandex() {
+        if (!apiKey || typeof ymaps === 'undefined') return;
+        ymaps.ready(function () {
+            const start = defaultCoords();
+            const savedCoords = getValidInputCoords();
+            const hasPoint = root.dataset.hasPoint === '1' && !!savedCoords;
+            const center = hasPoint ? savedCoords : start;
+
+            const map = new ymaps.Map(mapEl, {
+                center: center,
+                zoom: hasPoint ? 16 : 10,
+                controls: ['zoomControl', 'searchControl'],
+            });
+            stripExtraMapControls(map);
+
+            let placemark = null;
+
+            function placeMark(coords, updateAddress) {
+                if (placemark) {
+                    map.geoObjects.remove(placemark);
+                }
+                placemark = new ymaps.Placemark(coords, {}, { draggable: true });
+                placemark.events.add('dragend', function () {
+                    const c = placemark.geometry.getCoordinates();
+                    setCoords(c[0], c[1]);
+                    if (updateAddress) reverseGeocode(c);
+                });
+                map.geoObjects.add(placemark);
+                setCoords(coords[0], coords[1]);
+            }
+
+            function reverseGeocode(coords) {
+                if (!addressInput) return;
+                ymaps.geocode(coords).then(function (res) {
+                    const first = res.geoObjects.get(0);
+                    if (first) {
+                        addressInput.value = first.getAddressLine();
+                    }
+                });
+            }
+
+            if (hasPoint) {
+                placeMark(center, false);
+            }
+
+            map.events.add('click', function (e) {
+                const coords = e.get('coords');
+                placeMark(coords, true);
+                reverseGeocode(coords);
+            });
+
+            if (addressInput) {
+                addressInput.addEventListener('change', function () {
+                    const query = addressInput.value.trim();
+                    if (!query) return;
+                    ymaps.geocode(query).then(function (res) {
+                        const first = res.geoObjects.get(0);
+                        if (!first) return;
+                        const coords = first.geometry.getCoordinates();
+                        map.setCenter(coords, 16);
+                        placeMark(coords, false);
+                    });
+                });
+            }
+        });
+    }
+
+    if (apiKey) {
+        const script = document.createElement('script');
+        script.src = 'https://api-maps.yandex.ru/2.1/?apikey=' + encodeURIComponent(apiKey) + '&lang=ru_RU';
+        script.onload = initYandex;
+        document.head.appendChild(script);
+    } else {
+        mapEl.innerHTML = '<p class="woody-form-hint" style="padding: 16px;">Укажите API-ключ Яндекс.Карт для выбора точки на карте. Координаты можно сохранить после настройки ключа.</p>';
+    }
+
+    if (clearBtn && clearBtn.form) {
+        clearBtn.form.addEventListener('submit', function (e) {
+            const submitter = e.submitter;
+            if (submitter !== clearBtn) return;
+            // Очищаем координаты только если реально отправляем "Убрать с карты".
+            latInput.value = '';
+            lngInput.value = '';
+            if (addressInput) addressInput.value = '';
+            root.dataset.hasPoint = '0';
+        });
+    }
+})();
+</script>

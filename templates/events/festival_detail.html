@@ -1,0 +1,97 @@
+{% extends base_template %}
+
+{% block title %}{{ festival.title }} — {{ site_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+{% include 'events/partials/festival_styles.html' %}
+{% include 'posts/partials/post_page_styles.html' %}
+{% include 'posts/partials/comment_ui_styles.html' %}
+.festivals-detail-page {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 16px 12px 56px;
+}
+.festivals-detail-page .festival-detail__community a {
+    color: var(--primary-dark);
+    font-weight: 600;
+    text-decoration: none;
+}
+.festivals-detail-page .festival-detail__community a:hover {
+    text-decoration: underline;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="feed-page festivals-page festivals-detail-page">
+    <a href="{% url 'festival_list' %}" class="woody-back-link" style="margin-bottom: 20px;">
+        <span class="woody-back-link__arrow" aria-hidden="true">←</span>
+        Все фестивали
+    </a>
+
+    <article class="festival-detail woody-panel">
+        {% if festival.cover_image %}
+        <div class="festival-detail__cover">
+            <img src="{{ festival.cover_image.url }}" alt="{{ festival.title }}">
+        </div>
+        {% else %}
+        <div class="festival-detail__cover festival-detail__cover--placeholder"></div>
+        {% endif %}
+
+        <div class="festival-detail__body">
+            <div class="festival-detail__badges">
+                <span class="festival-badge festival-badge--{{ festival.organizer_type }}">
+                    {% if festival.organizer_type == 'community' %}Сообщество{% else %}Официальное{% endif %}
+                </span>
+                <span class="festival-badge {% if festival.is_online %}festival-badge--community{% else %}festival-badge--admin{% endif %}">
+                    {% if festival.is_online %}Онлайн{% else %}Очный{% endif %}
+                </span>
+            </div>
+            <h1>{{ festival.title }}</h1>
+            <p class="festival-detail__meta">
+                <span>{{ festival.start_date|date:"d E Y" }}{% if festival.end_date %} — {{ festival.end_date|date:"d E Y" }}{% endif %}</span>
+                <span>{{ festival.display_location }}</span>
+            </p>
+            <div class="festival-detail__hashtag woody-panel" style="padding:14px 16px;margin:0 0 16px;background:var(--primary-light);border:none;">
+                <strong style="display:block;margin-bottom:4px;">Как участвовать</strong>
+                <span style="font-size:15px;color:var(--primary-dark);">Опубликуйте пост с хештегом <strong>{{ festival.hashtag_display }}</strong> в описании</span>
+            </div>
+            <p class="festival-detail__organizer">Организатор: <strong>{{ festival.display_organizer }}</strong></p>
+            {% if festival.community_user %}
+            <p class="festival-detail__community">
+                <a href="{% url 'profile' festival.community_user.username %}">Профиль сообщества @{{ festival.community_user.username }}</a>
+            </p>
+            {% endif %}
+            <div class="festival-detail__description">{{ festival.description|linebreaks }}</div>
+        </div>
+    </article>
+
+    <section class="festivals-section" style="margin-top:28px;">
+        <h2 class="festivals-section__title">Участники · посты с {{ festival.hashtag_display }}</h2>
+        {% if participation_posts %}
+        <div class="posts-list">
+            {% for post in participation_posts %}
+            {% include 'posts/partials/post_card.html' with post=post %}
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="woody-panel" style="padding:32px 20px;text-align:center;">
+            <p style="margin:0;color:var(--text-secondary);">Пока нет постов с этим хештегом. Будьте первым!</p>
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% include 'partials/post_carousel.js.html' %}
+{% include 'posts/partials/post_interactions.js.html' %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    initPostCarousels();
+    initCommentsListTrim();
+    initRepliesCollapse();
+});
+</script>
+{% endblock %}

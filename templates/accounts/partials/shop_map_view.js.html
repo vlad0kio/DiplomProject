@@ -1,0 +1,48 @@
+<script>
+(function () {
+    const el = document.getElementById('profileShopMapView');
+    if (!el) return;
+
+    const apiKey = el.dataset.apiKey || '';
+    function parseCoord(raw) {
+        if (typeof raw !== 'string') return Number.NaN;
+        return parseFloat(raw.replace(',', '.'));
+    }
+    const lat = parseCoord(el.dataset.lat);
+    const lng = parseCoord(el.dataset.lng);
+    if (!apiKey || Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+    function initViewMap() {
+        if (typeof ymaps === 'undefined') return;
+        ymaps.ready(function () {
+            const map = new ymaps.Map(el, {
+                center: [lat, lng],
+                zoom: 16,
+                controls: ['zoomControl'],
+            });
+            ['trafficControl', 'geolocationControl', 'searchControl', 'typeSelector'].forEach(function (key) {
+                try {
+                    if (map.controls.get(key)) map.controls.remove(key);
+                } catch (e) { /* ignore */ }
+            });
+            map.geoObjects.add(new ymaps.Placemark([lat, lng], {}, { preset: 'islands#redDotIcon' }));
+        });
+    }
+
+    if (typeof ymaps !== 'undefined') {
+        initViewMap();
+        return;
+    }
+
+    const script = document.querySelector('script[src*="api-maps.yandex.ru"]');
+    if (script) {
+        script.addEventListener('load', initViewMap);
+        return;
+    }
+
+    const loader = document.createElement('script');
+    loader.src = 'https://api-maps.yandex.ru/2.1/?apikey=' + encodeURIComponent(apiKey) + '&lang=ru_RU';
+    loader.onload = initViewMap;
+    document.head.appendChild(loader);
+})();
+</script>

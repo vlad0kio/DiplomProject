@@ -1,0 +1,31 @@
+{% extends 'base_guest.html' %}
+
+{% block title %}Представьтесь — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 420px; margin: 48px auto;">
+    <div class="woody-panel" style="padding: 28px;">
+        <h1 style="margin: 0 0 8px; font-size: 1.35rem;">Как к вам обращаться?</h1>
+        <p style="margin: 0 0 24px; color: var(--text-secondary); font-size: 0.95rem;">
+            Укажите имя, чтобы мастер мог понять, кто пишет. Email необязателен.
+            Имя и переписки сохранятся в этом браузере.
+        </p>
+        {% if error %}
+        <p style="color: var(--danger-color, #c0392b); margin: 0 0 12px; font-size: 14px;">{{ error }}</p>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next_url }}">
+            <div style="margin-bottom: 14px;">
+                <label for="guest_name" style="display:block;font-weight:600;margin-bottom:6px;font-size:14px;">Имя *</label>
+                <input type="text" id="guest_name" name="guest_name" class="woody-input" value="{{ guest_name }}" required maxlength="120" autofocus>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <label for="guest_email" style="display:block;font-weight:600;margin-bottom:6px;font-size:14px;">Email</label>
+                <input type="email" id="guest_email" name="guest_email" class="woody-input" value="{{ guest_email }}" maxlength="254">
+            </div>
+            <button type="submit" class="woody-btn woody-btn-primary woody-btn-block">Продолжить</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+<div class="post-stats">
+    <span class="post-stat post-stat--likes likes-count" title="Отметки «Нравится»">
+        {% include 'posts/partials/stat_icon.html' with icon='heart' %}
+        <span class="post-stat__value">{{ post.likes_count }}</span>
+    </span>
+    <span class="post-stat post-stat--comments comments-count" title="Комментарии">
+        {% include 'posts/partials/stat_icon.html' with icon='comment' %}
+        <span class="post-stat__value">{{ post.comments_count }}</span>
+    </span>
+</div>

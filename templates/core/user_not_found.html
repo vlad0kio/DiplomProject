@@ -1,0 +1,21 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Пользователь не найден — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="woody-error-page">
+    <div class="woody-panel">
+        <p class="woody-error-code">?</p>
+        <h1>Пользователь не найден</h1>
+        <p>Аккаунт <strong>@{{ username }}</strong> не существует.</p>
+        <div class="woody-error-actions">
+            <a href="{% url 'feed' %}" class="woody-btn woody-btn-primary">На ленту</a>
+            <a href="{% url 'search_friends' %}" class="woody-btn woody-btn-ghost">Найти мастеров</a>
+        </div>
+        <form method="get" action="{% url 'search_friends' %}" class="woody-search-bar" style="margin-top: 24px;">
+            <input type="search" name="q" class="woody-input" placeholder="Поиск по имени">
+            <button type="submit" class="woody-btn woody-btn-primary">Искать</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

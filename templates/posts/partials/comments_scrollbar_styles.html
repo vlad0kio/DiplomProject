@@ -1,0 +1,52 @@
+/* Перенос длинного текста (в т.ч. без пробелов) */
+.comment,
+.comment-replies {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.comment-content {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.comment-content p {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+/* Список комментариев — размеры и прокрутка */
+.comments-list {
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: min(360px, 42vh);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-right: 4px;
+}
+
+.profile-ig-modal-comments-host .comments-list {
+    margin-bottom: 0;
+    gap: 14px;
+    max-height: min(280px, 35vh);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-right: 4px;
+}
+
+.post-detail-page .comments-list {
+    max-height: min(480px, 52vh);
+}
+
+.profile-ig-modal-body-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}

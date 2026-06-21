@@ -1,0 +1,90 @@
+{% extends 'base_guest.html' %}
+
+
+
+{% block title %}Вход — {{ site_name }}{% endblock %}
+
+
+
+{% block content %}
+
+<div class="woody-auth-wrap">
+
+    <div class="woody-panel woody-auth-card">
+
+        <div class="woody-auth-brand">
+
+            <span class="logo-icon">{% include 'partials/woody_logo_icon.html' %}</span>
+
+            <h1>Добро пожаловать</h1>
+
+            <p>Войдите в аккаунт</p>
+
+        </div>
+
+
+
+        {% if error %}
+        <div class="woody-inline-notice woody-inline-notice--error">{{ error }}</div>
+        {% endif %}
+
+
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            <div class="woody-form-group">
+
+                <label for="username">Имя пользователя или email</label>
+
+                <input type="text" id="username" name="username" class="woody-input" placeholder="Логин или email" required
+
+                       value="{{ form.username|default:'' }}" autocomplete="username">
+
+            </div>
+
+            <div class="woody-form-group">
+
+                <label for="password">Пароль</label>
+
+                <input type="password" id="password" name="password" class="woody-input" placeholder="Пароль" required
+
+                       autocomplete="current-password">
+
+            </div>
+
+            <div class="woody-form-group">
+
+                <label class="woody-checkbox">
+
+                    <input type="checkbox" name="remember"{% if remember %} checked{% endif %}>
+
+                    <span>Запомнить меня</span>
+
+                </label>
+
+            </div>
+
+            <button type="submit" class="woody-btn woody-btn-primary woody-btn-block">Войти</button>
+
+        </form>
+
+
+
+        <div class="woody-auth-footer">
+
+            <p>Ещё нет аккаунта?</p>
+
+            <a href="{% url 'register' %}" class="woody-btn woody-btn-ghost woody-btn-block">Создать аккаунт</a>
+
+        </div>
+
+    </div>
+
+    <p class="woody-auth-note">{{ site_name }}</p>
+
+</div>
+
+{% endblock %}
+

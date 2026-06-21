@@ -1,0 +1,29 @@
+<script>
+(function () {
+    function bindFilePicker(root) {
+        const input = root.querySelector('input[type="file"]');
+        const nameEl = root.querySelector('[data-file-picker-name]');
+        if (!input) return;
+
+        const emptyText = nameEl?.textContent?.trim() || 'Файл не выбран';
+
+        function updateLabel() {
+            if (!nameEl) return;
+            const files = input.files;
+            if (!files?.length) {
+                nameEl.textContent = emptyText;
+                return;
+            }
+            if (files.length === 1) {
+                nameEl.textContent = files[0].name;
+                return;
+            }
+            nameEl.textContent = `Выбрано файлов: ${files.length}`;
+        }
+
+        input.addEventListener('change', updateLabel);
+    }
+
+    document.querySelectorAll('[data-file-picker]').forEach(bindFilePicker);
+})();
+</script>

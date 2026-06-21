@@ -1,0 +1,126 @@
+{% for post in posts %}
+
+{% with photos=post.get_photos %}
+
+<template id="profile-post-{{ post.id }}">
+
+    <div class="profile-ig-modal-inner{% if photos %} has-image{% endif %}" data-post-id="{{ post.id }}">
+
+        {% if photos %}
+
+        <div class="profile-ig-modal-media">
+
+            {% include 'posts/partials/post_media_carousel.html' %}
+
+        </div>
+
+        {% endif %}
+
+        <div class="profile-ig-modal-side">
+
+            <div class="profile-ig-modal-head">
+
+                <a href="{% url 'profile' profile_user.username %}">
+
+                    <div class="woody-avatar woody-avatar-sm">
+
+                        {% if profile_user.profile.avatar %}
+
+                        <img src="{{ profile_user.profile.avatar.url }}" alt="">
+
+                        {% else %}
+
+                        {{ profile_user.username|first|upper }}
+
+                        {% endif %}
+
+                    </div>
+
+                    <strong>{{ profile_user.username }}</strong>
+
+                </a>
+
+            </div>
+
+            <div class="profile-ig-modal-body-scroll">
+
+                {% if post.content %}
+
+                <div class="profile-ig-modal-caption">
+
+                    <strong>{{ profile_user.username }}</strong>
+
+                    <span>{{ post.content|linebreaksbr }}</span>
+
+                </div>
+
+                {% endif %}
+
+                <time class="profile-ig-modal-time">{{ post.created_at|date:"j F Y г., H:i" }}</time>
+
+                <div class="post-comments-host profile-ig-modal-comments-host" data-post-id="{{ post.id }}">
+                    {% include 'posts/partials/comments_list_collapsible.html' %}
+                </div>
+
+            </div>
+
+            <div class="profile-ig-modal-footer">
+
+                <div class="profile-ig-modal-actions">
+
+                    <button type="button" class="profile-ig-modal-like{% if post.is_liked %} liked{% endif %}"
+
+                            onclick="profileLikePost({{ post.id }}, this)" aria-pressed="{% if post.is_liked %}true{% else %}false{% endif %}">
+
+                        <span class="profile-ig-modal-like__icon" aria-hidden="true">
+
+                            {% include 'posts/partials/stat_icon.html' with icon='heart' icon_class='profile-ig-modal-like__svg' %}
+
+                        </span>
+
+                        <span class="profile-ig-modal-like__label">Нравится</span>
+
+                    </button>
+
+                </div>
+
+                {% include 'posts/partials/post_stats.html' %}
+
+                <form class="comment-form profile-ig-modal-compose" data-post-id="{{ post.id }}" onsubmit="return profileSubmitComment(event, {{ post.id }})">
+
+                    {% csrf_token %}
+
+                    <input type="hidden" name="parent_id" class="comment-parent-id" value="">
+
+                    <div class="comment-reply-banner" hidden>
+
+                        <span class="comment-reply-banner-text"></span>
+
+                        <button type="button" class="comment-reply-cancel" onclick="cancelReply(this.closest('form'))" aria-label="Отменить ответ">×</button>
+
+                    </div>
+
+                    <div class="comment-form-row">
+
+                        <textarea name="text" class="comment-input" rows="2" maxlength="500" placeholder="Добавьте комментарий…" required autocomplete="off"></textarea>
+
+                        <button type="submit" class="comment-submit">Опубликовать</button>
+
+                    </div>
+
+                    <p class="comment-form-hint">До 500 символов · Enter — отправить, Shift+Enter — новая строка</p>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</template>
+
+{% endwith %}
+
+{% endfor %}
+

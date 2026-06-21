@@ -1,0 +1,57 @@
+.post-stats {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px 18px;
+    padding: 10px 18px 6px;
+}
+
+.post-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--f-muted, var(--text-secondary));
+    line-height: 1;
+}
+
+.post-stat__icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.post-stat--likes .post-stat__icon {
+    color: var(--f-like, #e07a5f);
+}
+
+.post-stat--comments .post-stat__icon {
+    color: var(--f-accent, var(--primary-color));
+}
+
+.post-card:has(.like-btn.liked) .post-stat--likes .post-stat__icon path {
+    fill: var(--f-like, #e07a5f);
+    stroke: var(--f-like, #e07a5f);
+}
+
+.post-card:has(.like-btn.liked) .post-stat--likes {
+    color: var(--f-like, #e07a5f);
+}
+
+.post-stat__value {
+    font-variant-numeric: tabular-nums;
+}
+
+.profile-ig-modal-side .post-stats {
+    padding: 0 16px 10px;
+}
+
+.profile-ig-modal-inner:has(.profile-ig-modal-like.liked) .post-stat--likes .post-stat__icon path {
+    fill: var(--f-like, var(--like-color));
+    stroke: var(--f-like, var(--like-color));
+}
+
+.profile-ig-modal-inner:has(.profile-ig-modal-like.liked) .post-stat--likes {
+    color: var(--f-like, var(--like-color));
+}

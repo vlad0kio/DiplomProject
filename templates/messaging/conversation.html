@@ -1,0 +1,9 @@
+<div class="woody-conversation" id="conversation-{{ conversation.id }}" data-conversation-id="{{ conversation.id }}">
+    <div id="messages-list">
+        {% for message in chat_messages %}
+        {% include 'messaging/partials/message_item.html' %}
+        {% empty %}
+        <p class="woody-chat-empty">Начните переписку</p>
+        {% endfor %}
+    </div>
+</div>

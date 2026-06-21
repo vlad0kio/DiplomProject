@@ -1,0 +1,99 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Уведомления — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="woody-page">
+    <div class="woody-page-header">
+        <h1>Уведомления</h1>
+        <p>Комментарии, лайки и другая активность</p>
+    </div>
+
+    <div class="woody-panel">
+        {% if notifications %}
+        <ul class="woody-notifications-list">
+            {% for n in notifications %}
+            <li class="woody-notification-item{% if not n.is_read %} is-unread{% endif %}">
+                {% if n.related_object_type == 'post' and n.related_object_id %}
+                <a href="{% url 'post_detail' n.related_object_id %}?comment=1" class="woody-notification-link">
+                    <span class="woody-notification-type">{{ n.get_notification_type_display }}</span>
+                    <span class="woody-notification-message">{{ n.message }}</span>
+                    <time class="woody-notification-time">{{ n.created_at|timesince }} назад</time>
+                </a>
+                {% else %}
+                <div class="woody-notification-link">
+                    <span class="woody-notification-type">{{ n.get_notification_type_display }}</span>
+                    <span class="woody-notification-message">{{ n.message }}</span>
+                    <time class="woody-notification-time">{{ n.created_at|timesince }} назад</time>
+                </div>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="woody-empty">
+            <h3>Пока пусто</h3>
+            <p>Здесь появятся уведомления о комментариях к вашим постам и ответах на комментарии.</p>
+            <a href="{% url 'feed' %}" class="woody-btn woody-btn-primary">Перейти в ленту</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.woody-notifications-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.woody-notification-link {
+    display: block;
+    padding: 14px 16px;
+    border-radius: var(--border-radius-md);
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid var(--border-color);
+    background: var(--bg-elevated);
+    transition: var(--transition);
+}
+
+a.woody-notification-link:hover {
+    border-color: var(--primary-color);
+    background: var(--primary-light);
+}
+
+.woody-notification-item.is-unread .woody-notification-link {
+    border-color: var(--primary-color);
+    background: var(--primary-light);
+}
+
+.woody-notification-type {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--primary-dark);
+    margin-bottom: 4px;
+}
+
+.woody-notification-message {
+    display: block;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.woody-notification-time {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+</style>
+{% endblock %}

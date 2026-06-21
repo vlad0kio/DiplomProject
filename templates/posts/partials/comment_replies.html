@@ -1,0 +1,29 @@
+{% if replies %}
+<div class="comment-replies">
+    {% for reply in replies %}
+        {% if forloop.first %}
+            {% include 'posts/partials/comment_item.html' with comment=reply post=post %}
+        {% endif %}
+    {% endfor %}
+    {% if replies|length > 1 %}
+    {% with extra=replies|length|add:"-1" %}
+    <div class="comment-replies-more" hidden>
+        {% for reply in replies %}
+            {% if not forloop.first %}
+                {% include 'posts/partials/comment_item.html' with comment=reply post=post %}
+            {% endif %}
+        {% endfor %}
+    </div>
+    <button type="button" class="comment-replies-toggle" data-extra-count="{{ extra }}">
+        {% if extra == 1 %}
+        Посмотреть ещё 1 ответ
+        {% elif extra >= 2 and extra <= 4 %}
+        Посмотреть ещё {{ extra }} ответа
+        {% else %}
+        Посмотреть ещё {{ extra }} ответов
+        {% endif %}
+    </button>
+    {% endwith %}
+    {% endif %}
+</div>
+{% endif %}

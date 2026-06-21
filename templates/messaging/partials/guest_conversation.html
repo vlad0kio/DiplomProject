@@ -1,0 +1,20 @@
+<div class="woody-conversation" id="guest-conversation-{{ guest_conversation.id }}" data-guest-conversation-id="{{ guest_conversation.id }}">
+    <div id="messages-list">
+        {% for message in guest_chat_messages %}
+        <div class="woody-message {% if not message.sender_is_guest %}woody-message-own{% else %}woody-message-other{% endif %}"
+             data-message-id="{{ message.id }}"
+             data-is-own="{% if not message.sender_is_guest %}1{% else %}0{% endif %}">
+            <div class="woody-message-inner">
+                <div class="woody-message-bubble">
+                    <p class="woody-message-text">{{ message.text|linebreaksbr }}</p>
+                    <div class="woody-message-meta">
+                        <span class="woody-message-time">{{ message.created_at|date:"H:i" }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <p class="woody-chat-empty">Ответьте гостю</p>
+        {% endfor %}
+    </div>
+</div>

@@ -1,0 +1,102 @@
+{% extends 'moderation/base.html' %}
+
+{% block title %}Модераторы — {{ site_name }}{% endblock %}
+
+{% block mod_extra_css %}
+.moderation-moderators-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-end;
+    margin-bottom: 16px;
+}
+.moderation-moderators-add .woody-input {
+    flex: 1;
+    min-width: 200px;
+}
+.moderation-moderator-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.moderation-moderator-row:last-child {
+    border-bottom: none;
+}
+.moderation-moderator-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.moderation-moderator-info a {
+    font-weight: 600;
+    text-decoration: none;
+}
+.moderation-moderator-badge {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(212, 165, 116, 0.2);
+    color: var(--primary-color);
+}
+{% endblock %}
+
+{% block mod_content %}
+<div class="moderation-page">
+    <div class="moderation-header">
+        <h1>Модераторы</h1>
+        <p style="margin:0;color:var(--text-muted);font-size:0.92rem;">
+            Пользователи с доступом к панели модерации
+        </p>
+    </div>
+
+    <section class="moderation-panel" style="margin-bottom:16px;">
+        <h2>Добавить модератора</h2>
+        <form method="post" action="{% url 'moderation_add_moderator' %}" class="moderation-moderators-add">
+            {% csrf_token %}
+            <div style="flex:1;min-width:200px;">
+                <label for="moderatorUsername" class="report-modal__label">Имя пользователя</label>
+                <input type="text" class="woody-input" id="moderatorUsername" name="username"
+                       placeholder="@username" required autocomplete="off">
+            </div>
+            <button type="submit" class="woody-btn woody-btn-primary">Назначить</button>
+        </form>
+    </section>
+
+    <section class="moderation-panel">
+        <h2>Текущие модераторы ({{ moderators|length }})</h2>
+        {% if moderators %}
+        <div>
+            {% for mod in moderators %}
+            <div class="moderation-moderator-row">
+                <div class="moderation-moderator-info">
+                    {% include 'partials/user_avatar.html' with avatar_user=mod size_class='woody-avatar-sm' %}
+                    <div>
+                        <a href="{% url 'profile' mod.username %}">@{{ mod.username }}</a>
+                        {% if mod.is_superuser %}
+                        <span class="moderation-moderator-badge">Главный админ</span>
+                        {% endif %}
+                        <div style="font-size:0.82rem;color:var(--text-muted);">
+                            {{ mod.get_full_name|default:mod.username }}
+                        </div>
+                    </div>
+                </div>
+                {% if not mod.is_superuser and mod.id != user.id %}
+                <form method="post" action="{% url 'moderation_remove_moderator' mod.id %}"
+                      onsubmit="return confirm('Снять права модератора с @{{ mod.username }}?');">
+                    {% csrf_token %}
+                    <button type="submit" class="woody-btn woody-btn-ghost woody-btn-sm">Снять</button>
+                </form>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="margin:0;color:var(--text-muted);">Модераторы не назначены.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

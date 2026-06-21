@@ -1,0 +1,21 @@
+{% extends 'base_auth.html' %}
+
+{% block extra_css %}
+<style>
+{% include 'moderation/partials/moderation_styles.html' %}
+{% block mod_extra_css %}{% endblock %}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mod-layout">
+    {% include 'moderation/partials/sidebar.html' %}
+    <div class="mod-main">
+        {% block mod_content %}{% endblock %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% block mod_extra_js %}{% endblock %}
+{% endblock %}

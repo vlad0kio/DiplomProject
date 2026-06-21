@@ -1,0 +1,12 @@
+{% if messages %}
+<div class="woody-toast-stack" aria-live="polite" aria-atomic="true">
+    {% for message in messages %}
+    {% if message.tags %}
+    <div class="woody-toast woody-toast--{% if 'error' in message.tags %}error{% elif 'warning' in message.tags %}warning{% elif 'success' in message.tags %}success{% else %}info{% endif %}" role="status">
+        <span class="woody-toast-text">{{ message }}</span>
+        <button type="button" class="woody-toast-close" aria-label="Закрыть">×</button>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+{% endif %}

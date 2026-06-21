@@ -1,0 +1,50 @@
+{% extends 'moderation/base.html' %}
+
+{% block title %}Поддержка — панель — {{ site_name }}{% endblock %}
+
+{% block mod_extra_css %}
+.support-staff-item {
+    display: block;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border-color);
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.15s;
+}
+.support-staff-item:hover { background: var(--bg-elevated); }
+.support-staff-item.is-unread { background: var(--primary-light); }
+.support-staff-item strong { display: block; margin-bottom: 4px; }
+.support-staff-item span { font-size: 13px; color: var(--text-secondary); }
+{% endblock %}
+
+{% block mod_content %}
+<div class="moderation-page">
+    <div class="moderation-header">
+        <h1>Техподдержка</h1>
+        <p style="margin:0;color:var(--text-muted);font-size:0.92rem;">
+            Открытые обращения пользователей и гостей
+            {% if unread_total %} · <strong>{{ unread_total }}</strong> непрочитанных{% endif %}
+        </p>
+    </div>
+
+    <div class="woody-panel" style="overflow: hidden;">
+        {% if conversations %}
+            {% for conv in conversations %}
+            <a href="{% url 'support_staff_chat' conv.id %}" class="support-staff-item{% if conv.unread_count %} is-unread{% endif %}">
+                <strong>{{ conv.client_display }}{% if conv.user %} (@{{ conv.user.username }}){% endif %}</strong>
+                <span>
+                    {% if conv.guest_email %}{{ conv.guest_email }} · {% endif %}
+                    {% if conv.get_last_message %}{{ conv.get_last_message.text|truncatechars:80 }}{% else %}Нет сообщений{% endif %}
+                    · {{ conv.updated_at|timesince }} назад
+                </span>
+            </a>
+            {% endfor %}
+        {% else %}
+        <div class="woody-empty" style="padding: 40px 20px;">
+            <h3>Нет открытых обращений</h3>
+            <p>Все вопросы пользователей обработаны</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

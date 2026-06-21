@@ -1,0 +1,65 @@
+{% extends 'moderation/base.html' %}
+
+{% block title %}Фестивали — модерация — {{ site_name }}{% endblock %}
+
+{% block mod_extra_css %}
+.festival-manage-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border-color);
+}
+.festival-manage-item:last-child { border-bottom: none; }
+.festival-manage-item h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.festival-manage-item p { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+.festival-manage-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+{% endblock %}
+
+{% block mod_content %}
+<div class="moderation-page">
+    <div class="moderation-header">
+        <h1>Фестивали</h1>
+        <p style="margin:0;color:var(--text-muted);font-size:0.92rem;">Создание и управление мероприятиями</p>
+    </div>
+
+    <div style="margin-bottom: 16px;">
+        <a href="{% url 'moderation_festival_create' %}" class="woody-btn woody-btn-primary">+ Новый фестиваль</a>
+    </div>
+
+    <div class="woody-panel">
+        {% if festivals %}
+            {% for festival in festivals %}
+            <article class="festival-manage-item">
+                <div>
+                    <h3>
+                        <a href="{% url 'festival_detail' festival.slug %}">{{ festival.title }}</a>
+                        {% if not festival.is_published %}<span style="color:var(--text-secondary);font-size:12px;"> · черновик</span>{% endif %}
+                    </h3>
+                    <p>
+                        {% if festival.is_online %}Онлайн{% else %}{{ festival.display_location }}{% endif %}
+                        · {{ festival.start_date|date:"d.m.Y" }}
+                        · {{ festival.hashtag_display }}
+                        · {{ festival.get_event_type_display }}
+                    </p>
+                </div>
+                <div class="festival-manage-actions">
+                    <a href="{% url 'moderation_festival_edit' festival.id %}" class="woody-btn woody-btn-ghost woody-btn-sm">Изменить</a>
+                    <form method="post" action="{% url 'moderation_festival_delete' festival.id %}" onsubmit="return confirm('Удалить фестиваль?');">
+                        {% csrf_token %}
+                        <button type="submit" class="woody-btn woody-btn-ghost woody-btn-sm">Удалить</button>
+                    </form>
+                </div>
+            </article>
+            {% endfor %}
+        {% else %}
+        <div class="woody-empty" style="padding: 40px 20px;">
+            <h3>Фестивалей пока нет</h3>
+            <p>Создайте первое мероприятие для сообщества</p>
+            <a href="{% url 'moderation_festival_create' %}" class="woody-btn woody-btn-primary woody-btn-sm">Создать фестиваль</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

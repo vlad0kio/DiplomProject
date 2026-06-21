@@ -1,0 +1,21 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Поиск — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="woody-page">
+    <div class="woody-page-header">
+        <h1>Найти мастеров</h1>
+        <p>Поиск по имени пользователя или имени</p>
+    </div>
+
+    <div class="woody-panel">
+        <form method="get" action="{% url 'search_friends' %}" class="woody-search-bar">
+            <input type="search" name="q" class="woody-input" value="{{ query }}" placeholder="Введите имя или логин" autofocus>
+            <button type="submit" class="woody-btn woody-btn-primary">Искать</button>
+        </form>
+
+        {% include 'friendships/partials/user_search_results.html' %}
+    </div>
+</div>
+{% endblock %}

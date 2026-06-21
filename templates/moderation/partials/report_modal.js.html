@@ -1,0 +1,92 @@
+<script>
+(function () {
+    const modal = document.getElementById('reportModal');
+    if (!modal) return;
+
+    const form = document.getElementById('reportModalForm');
+    const reasonSelect = document.getElementById('reportReasonSelect');
+    const detailsInput = document.getElementById('reportDetailsInput');
+    const submitBtn = document.getElementById('reportModalSubmit');
+    const titleEl = document.getElementById('reportModalTitle');
+
+    let state = { type: null, id: null };
+
+    function notify(msg, type) {
+        if (typeof showNotification === 'function') {
+            showNotification(msg, type || 'success');
+        }
+    }
+
+    function closeModal() {
+        modal.hidden = true;
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        form.reset();
+    }
+
+    function openModal() {
+        modal.hidden = false;
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+
+    const typeLabels = {
+        post: 'на пост',
+        product: 'на товар',
+        profile: 'на профиль',
+    };
+
+    window.openReportModal = function (type, id) {
+        state = { type, id };
+        titleEl.textContent = 'Пожаловаться ' + (typeLabels[type] || '');
+        openModal();
+        reasonSelect.focus();
+    };
+
+    modal.querySelectorAll('[data-report-modal-close]').forEach(el => {
+        el.addEventListener('click', closeModal);
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modal.hidden) closeModal();
+    });
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!state.type || !state.id) return;
+
+        const reason = reasonSelect.value;
+        if (!reason) {
+            notify('Выберите причину жалобы', 'error');
+            return;
+        }
+
+        submitBtn.disabled = true;
+        fetch('{% url "submit_report" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': typeof getCookie === 'function' ? getCookie('csrftoken') : '',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                report_type: state.type,
+                target_id: state.id,
+                reason: reason,
+                details: detailsInput.value.trim(),
+            }),
+        })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    notify(data.message || 'Жалоба отправлена', 'success');
+                    closeModal();
+                } else {
+                    notify(data.error || 'Не удалось отправить жалобу', 'error');
+                }
+            })
+            .catch(() => notify('Ошибка сети', 'error'))
+            .finally(() => { submitBtn.disabled = false; });
+    });
+})();
+</script>

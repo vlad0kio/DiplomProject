@@ -1,0 +1,90 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Товары{% endblock %}
+
+{% block extra_css %}
+<style>
+{% include 'shop/partials/product_styles.html' %}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="feed-page products-page">
+<div class="feed-page-wrap">
+<div class="feed-container">
+
+    <header class="feed-header-card products-feed-header">
+        <h1>Товары</h1>
+        <p>Изделия и материалы от мастеров сообщества</p>
+        <nav class="feed-tabs" aria-label="Фильтры товаров">
+            <a href="{% url 'product_feed' %}?scope=all" class="feed-tab{% if feed_scope != 'following' %} is-active{% endif %}">Все</a>
+            <a href="{% url 'product_feed' %}?scope=following" class="feed-tab{% if feed_scope == 'following' %} is-active{% endif %}">Подписки</a>
+        </nav>
+    </header>
+
+    {% if user.is_authenticated %}
+    <div class="products-feed-actions">
+        <a href="{% url 'product_create' %}" class="woody-btn woody-btn-primary">+ Добавить товар</a>
+    </div>
+    {% endif %}
+
+    <div class="products-list" id="productFeedList">
+        {% if products %}
+            {% include 'shop/partials/product_feed_list.html' %}
+        {% else %}
+        <div class="products-empty woody-panel">
+            {% if following_feed_state == 'no_subscriptions' %}
+            <p>Подпишитесь на мастеров — здесь появятся их товары</p>
+            <a href="{% url 'search_friends' %}" class="woody-btn woody-btn-primary">Найти мастеров</a>
+            {% elif following_feed_state == 'no_posts_from_subscriptions' %}
+            <p>Нет товаров от авторов, на которых вы подписаны</p>
+            <a href="{% url 'product_feed' %}?scope=all" class="woody-btn woody-btn-primary">Смотреть все товары</a>
+            {% else %}
+            <p>Пока нет товаров. Будьте первым — опубликуйте своё изделие.</p>
+            <a href="{% url 'product_create' %}" class="woody-btn woody-btn-primary">Добавить товар</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div id="productInfiniteSentinel" class="infinite-scroll-sentinel"
+         data-has-next="{% if has_next %}1{% else %}0{% endif %}"
+         data-next-page="{% if has_next %}{{ next_page }}{% endif %}"
+         data-feed-scope="{{ feed_scope|default:'all' }}"></div>
+    <p id="productInfiniteLoading" class="infinite-scroll-loading" hidden>Загрузка…</p>
+    <p id="productInfiniteEnd" class="infinite-scroll-end" {% if has_next %}hidden{% endif %}>
+        {% if products %}Вы посмотрели все товары{% endif %}
+    </p>
+
+</div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% include 'partials/infinite_scroll.html' %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    initInfiniteScroll({
+        sentinelId: 'productInfiniteSentinel',
+        loadingId: 'productInfiniteLoading',
+        endId: 'productInfiniteEnd',
+        loadUrl: '{% url "product_feed" %}',
+        getExtraParams() {
+            const scope = document.getElementById('productInfiniteSentinel')?.dataset.feedScope;
+            return scope && scope !== 'all' ? { scope } : {};
+        },
+        onData(data) {
+            const list = document.getElementById('productFeedList');
+            if (list && data.html) {
+                const empty = list.querySelector('.products-empty');
+                if (empty) empty.remove();
+                const wrap = document.createElement('div');
+                wrap.innerHTML = data.html.trim();
+                while (wrap.firstChild) list.appendChild(wrap.firstChild);
+            }
+        },
+    });
+});
+</script>
+{% endblock %}

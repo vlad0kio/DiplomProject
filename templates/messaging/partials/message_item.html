@@ -1,0 +1,34 @@
+<div class="woody-message {% if message.sender == request.user %}woody-message-own{% else %}woody-message-other{% endif %}{% if message.share_attachment %} woody-message--attachment{% endif %}"
+     data-message-id="{{ message.id }}"
+     data-is-own="{% if message.sender == request.user %}1{% else %}0{% endif %}"
+     data-has-attachment="{% if message.share_attachment %}1{% else %}0{% endif %}">
+    <div class="woody-message-inner">
+        <div class="woody-message-bubble">
+            {% if message.share_attachment %}
+            {% include 'messaging/partials/message_attachment_card.html' with attachment=message.share_attachment %}
+            {% endif %}
+            {% if message.text %}
+            <p class="woody-message-text{% if message.share_attachment %} woody-message-text--caption{% endif %}">{{ message.text|linebreaksbr }}</p>
+            {% endif %}
+            {% if not message.share_attachment and not message.text %}
+            <p class="woody-message-text">…</p>
+            {% endif %}
+            <div class="woody-message-meta">
+                <span class="woody-message-time">{{ message.created_at|date:"H:i" }}</span>
+                {% if message.is_edited %}
+                <span class="woody-message-edited">изменено</span>
+                {% endif %}
+            </div>
+        </div>
+        {% if message.sender == request.user and not message.share_attachment %}
+        <div class="woody-message-menu">
+            <button type="button" class="woody-message-menu-btn" data-action="edit" title="Изменить" aria-label="Изменить">✎</button>
+            <button type="button" class="woody-message-menu-btn" data-action="delete" title="Удалить" aria-label="Удалить">✕</button>
+        </div>
+        {% elif message.sender == request.user %}
+        <div class="woody-message-menu">
+            <button type="button" class="woody-message-menu-btn" data-action="delete" title="Удалить" aria-label="Удалить">✕</button>
+        </div>
+        {% endif %}
+    </div>
+</div>

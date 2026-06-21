@@ -1,0 +1,115 @@
+<section class="festival-form-section">
+    <h2>Основное</h2>
+    <div class="woody-field">
+        <label for="title">Название *</label>
+        <input type="text" id="title" name="title" class="woody-input" required maxlength="200"
+               value="{{ form_data.title|default:'' }}">
+    </div>
+    <div class="woody-field">
+        <label for="hashtag">Хештег участия *</label>
+        <input type="text" id="hashtag" name="hashtag" class="woody-input" maxlength="80"
+               value="{{ form_data.hashtag|default:'' }}" placeholder="например: деревяннаявесна">
+        <p class="form-hint">Участники публикуют пост с тегом в тексте, например <strong>#деревяннаявесна</strong></p>
+    </div>
+    <div class="woody-field">
+        <label for="description">Описание *</label>
+        <textarea id="description" name="description" class="woody-input" required
+                  placeholder="Программа, для кого мероприятие, чем будет полезно…">{{ form_data.description|default:'' }}</textarea>
+    </div>
+</section>
+
+<section class="festival-form-section">
+    <h2>Формат и даты</h2>
+    <div class="form-row">
+        <div class="woody-field">
+            <label for="event_type">Формат *</label>
+            <select id="event_type" name="event_type" class="woody-input">
+                {% for value, label in event_types %}
+                <option value="{{ value }}" {% if form_data.event_type == value or not form_data.event_type and value == 'offline' %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="woody-field" id="locationField">
+            <label for="location">Место проведения</label>
+            <input type="text" id="location" name="location" class="woody-input" maxlength="300"
+                   value="{{ form_data.location|default:'' }}">
+        </div>
+    </div>
+    <div class="form-row">
+        <div class="woody-field">
+            <label for="start_date">Дата начала *</label>
+            <input type="date" id="start_date" name="start_date" class="woody-input" required
+                   value="{{ form_data.start_date|default:'' }}">
+        </div>
+        <div class="woody-field">
+            <label for="end_date">Дата окончания</label>
+            <input type="date" id="end_date" name="end_date" class="woody-input"
+                   value="{{ form_data.end_date|default:'' }}">
+        </div>
+    </div>
+</section>
+
+<section class="festival-form-section">
+    <h2>Организатор</h2>
+    <div class="form-row">
+        <div class="woody-field">
+            <label for="organizer_type">Тип организатора</label>
+            <select id="organizer_type" name="organizer_type" class="woody-input">
+                {% for value, label in organizer_types %}
+                <option value="{{ value }}"
+                    {% if form_data.organizer_type == value %}selected
+                    {% elif not form_data.organizer_type and form_mode == 'propose' and value == 'community' %}selected
+                    {% elif not form_data.organizer_type and form_mode == 'admin' and value == 'admin' %}selected
+                    {% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="woody-field">
+            <label for="organizer_name">Название организатора</label>
+            <input type="text" id="organizer_name" name="organizer_name" class="woody-input" maxlength="200"
+                   value="{{ form_data.organizer_name|default:'' }}">
+        </div>
+    </div>
+    {% if form_mode == 'propose' %}
+    <div class="woody-field">
+        <label for="community_name">Название сообщества</label>
+        <input type="text" id="community_name" name="community_name" class="woody-input" maxlength="200"
+               value="{{ form_data.community_name|default:'' }}" placeholder="Если мероприятие от сообщества">
+    </div>
+    {% else %}
+    <div class="woody-field">
+        <label for="community_user_id">ID пользователя сообщества (необязательно)</label>
+        <input type="number" id="community_user_id" name="community_user_id" class="woody-input"
+               value="{{ form_data.community_user_id|default:'' }}">
+    </div>
+    {% endif %}
+</section>
+
+<section class="festival-form-section">
+    <h2>Обложка{% if form_mode == 'propose' %} (необязательно){% endif %}</h2>
+    <div class="woody-field">
+        <label for="cover_image">Изображение</label>
+        <input type="file" id="cover_image" name="cover_image" class="woody-input" accept="image/*">
+        {% if festival.cover_image %}
+        <p class="form-hint">Текущая: {{ festival.cover_image.name }}</p>
+        {% elif proposal.cover_image %}
+        <p class="form-hint">Текущая: {{ proposal.cover_image.name }}</p>
+        {% endif %}
+    </div>
+</section>
+
+{% if form_mode == 'propose' %}
+<section class="festival-form-section">
+    <h2>Дополнительно</h2>
+    <div class="woody-field">
+        <label for="message">Комментарий для администраторов</label>
+        <textarea id="message" name="message" class="woody-input"
+                  placeholder="Контакты, ссылки, особые пожелания…">{{ form_data.message|default:'' }}</textarea>
+    </div>
+</section>
+{% else %}
+<div class="woody-field checkbox-row">
+    <input type="checkbox" id="is_published" name="is_published" {% if form_data.is_published %}checked{% endif %}>
+    <label for="is_published" style="margin:0;font-weight:500;">Опубликовать на сайте</label>
+</div>
+{% endif %}

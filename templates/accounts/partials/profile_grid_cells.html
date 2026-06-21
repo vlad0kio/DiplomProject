@@ -1,0 +1,27 @@
+{% for post in posts %}
+{% with items=post.get_photos %}
+<button type="button" class="profile-ig-cell" role="listitem"
+        data-post-id="{{ post.id }}"
+        onclick="openProfilePost({{ post.id }})"
+        aria-label="Публикация от {{ post.created_at|date:'d.m.Y' }}">
+    {% if items %}
+        {% with first=items.0 %}
+        {% if first.video %}
+        <video class="profile-ig-cell-video" src="{{ first.video.url }}" muted playsinline preload="metadata"></video>
+        <span class="profile-ig-video-badge" aria-hidden="true">▶</span>
+        {% elif first.image %}
+        <img src="{{ first.image.url }}" alt="" loading="lazy">
+        {% endif %}
+        {% endwith %}
+        {% if items|length > 1 %}
+        <span class="profile-ig-multi-badge" aria-hidden="true">⊞ {{ items|length }}</span>
+        {% endif %}
+    {% else %}
+    <div class="profile-ig-cell-text">
+        <span class="profile-ig-cell-icon" aria-hidden="true">📝</span>
+        <span>{{ post.content|truncatechars:60 }}</span>
+    </div>
+    {% endif %}
+</button>
+{% endwith %}
+{% endfor %}

@@ -1,0 +1,512 @@
+<script>
+const COMMENT_MAX_LENGTH = 500;
+
+function sharePost(postId) {
+    const url = `${window.location.origin}/post/${postId}/`;
+    if (typeof openShareToMessageModal === 'function') {
+        openShareToMessageModal('post', postId, { copyUrl: url });
+        return;
+    }
+    const ok = () => showNotification('Ссылка скопирована', 'success');
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(ok);
+    else {
+        const i = document.createElement('input');
+        document.body.appendChild(i);
+        i.value = url;
+        i.select();
+        document.execCommand('copy');
+        document.body.removeChild(i);
+        ok();
+    }
+}
+
+function shareProduct(productId) {
+    const url = `${window.location.origin}/shop/${productId}/`;
+    if (typeof openShareToMessageModal === 'function') {
+        openShareToMessageModal('product', productId, { copyUrl: url });
+        return;
+    }
+    const ok = () => showNotification('Ссылка скопирована', 'success');
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(ok);
+}
+
+function showNotification(msg, type) {
+    const n = document.createElement('div');
+    n.className = `notification ${type}`;
+    n.textContent = msg;
+    document.body.appendChild(n);
+    setTimeout(() => { n.style.opacity = '0'; n.style.transition = 'opacity 0.3s'; setTimeout(() => n.remove(), 300); }, 2800);
+}
+
+function getCookie(name) {
+    if (!document.cookie) return null;
+    for (const c of document.cookie.split(';')) {
+        const t = c.trim();
+        if (t.startsWith(name + '=')) return decodeURIComponent(t.slice(name.length + 1));
+    }
+    return null;
+}
+
+function escapeHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function pluralize(count, words) {
+    const c = [2, 0, 1, 1, 1, 2];
+    return words[(count % 100 > 4 && count % 100 < 20) ? 2 : c[Math.min(count % 10, 5)]];
+}
+
+function updateStatValue(postId, statClass, value) {
+    document.querySelectorAll(`[data-post-id="${postId}"] .${statClass} .post-stat__value`)
+        .forEach(el => { el.textContent = value; });
+}
+
+function incrementStatValue(postId, statClass) {
+    document.querySelectorAll(`[data-post-id="${postId}"] .${statClass} .post-stat__value`)
+        .forEach(el => {
+            el.textContent = (parseInt(el.textContent, 10) || 0) + 1;
+        });
+}
+
+const VISIBLE_ROOT_COMMENTS = 2;
+
+function commentsMoreLabel(count) {
+    const word = pluralize(count, ['комментарий', 'комментария', 'комментариев']);
+    return `Посмотреть ещё ${count} ${word}`;
+}
+
+function expandCommentsMore(btn) {
+    const list = btn.closest('.comments-list');
+    const more = list?.querySelector(':scope > .comments-list-more');
+    if (more) {
+        more.hidden = false;
+        more.removeAttribute('hidden');
+        initRepliesCollapse(more);
+    }
+    btn.remove();
+}
+
+function restoreCommentsList(list) {
+    const moreBlock = list.querySelector(':scope > .comments-list-more');
+    const toggle = list.querySelector(':scope > .comments-list-more-toggle');
+    if (moreBlock) {
+        while (moreBlock.firstChild) {
+            list.insertBefore(moreBlock.firstChild, moreBlock);
+        }
+        moreBlock.remove();
+    }
+    if (toggle) toggle.remove();
+}
+
+function syncCommentsListTrim(root) {
+    const lists = root
+        ? (root.matches?.('.comments-list') ? [root] : Array.from(root.querySelectorAll('.comments-list')))
+        : Array.from(document.querySelectorAll('.comments-list'));
+
+    lists.forEach((list) => {
+        restoreCommentsList(list);
+
+        const roots = Array.from(list.children).filter((node) => node.classList.contains('comment'));
+
+        if (roots.length <= VISIBLE_ROOT_COMMENTS) {
+            restoreCommentsList(list);
+            return;
+        }
+
+        let moreBlock = list.querySelector(':scope > .comments-list-more');
+        let toggle = list.querySelector(':scope > .comments-list-more-toggle');
+
+        if (!moreBlock) {
+            moreBlock = document.createElement('div');
+            moreBlock.className = 'comments-list-more';
+            moreBlock.hidden = true;
+            list.appendChild(moreBlock);
+        }
+
+        roots.slice(VISIBLE_ROOT_COMMENTS).forEach((node) => moreBlock.appendChild(node));
+
+        const extra = moreBlock.querySelectorAll(':scope > .comment').length;
+        if (extra <= 0) {
+            restoreCommentsList(list);
+            return;
+        }
+
+        if (!toggle) {
+            toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'comments-list-more-toggle';
+            list.insertBefore(toggle, moreBlock);
+            toggle.addEventListener('click', () => expandCommentsMore(toggle));
+        }
+
+        toggle.textContent = commentsMoreLabel(extra);
+        if (moreBlock.hidden === false) {
+            toggle.remove();
+        }
+    });
+}
+
+function initCommentsListTrim(root) {
+    syncCommentsListTrim(root);
+}
+
+function likePost(postId, button) {
+    button.disabled = true;
+    fetch(`/post/${postId}/like/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken'),
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            button.classList.toggle('liked', data.is_liked);
+            button.setAttribute('aria-pressed', data.is_liked ? 'true' : 'false');
+            updateStatValue(postId, 'likes-count', data.likes_count);
+        }
+        button.disabled = false;
+    })
+    .catch(() => {
+        showNotification('Ошибка', 'error');
+        button.disabled = false;
+    });
+}
+
+function formatCommentBody(text) {
+    return escapeHtml(text || '').replace(/\n/g, '<br>');
+}
+
+function findCommentForm(postId) {
+    const card = document.querySelector(`.post-card[data-post-id="${postId}"]`);
+    return card?.querySelector('.comment-form')
+        || document.querySelector(`.profile-ig-modal-inner[data-post-id="${postId}"] .comment-form`);
+}
+
+function buildCommentElement(data, text, postId) {
+    const isReply = data.is_reply && data.parent_username;
+    const el = document.createElement('div');
+    el.className = 'comment' + (isReply ? ' comment--reply' : '');
+    el.id = 'comment-' + data.comment_id;
+    el.dataset.commentId = data.comment_id;
+
+    const replyTo = isReply
+        ? `<span class="comment-reply-to">ответ @${escapeHtml(data.parent_username)}</span>`
+        : '';
+
+    const letter = (data.username[0] || '?').toUpperCase();
+    const avatarInner = data.avatar_url
+        ? `<img src="${data.avatar_url}" alt="">`
+        : `<span>${letter}</span>`;
+    const avatarHtml = `<div class="woody-avatar woody-avatar-sm comment-user-avatar">${avatarInner}</div>`;
+
+    const pid = postId || data.post_id;
+    const content = document.createElement('div');
+    content.className = 'comment-content';
+    content.innerHTML = `<div class="comment-content-head">
+            <strong>${escapeHtml(data.username)}</strong>${replyTo}
+        </div>
+        <p>${formatCommentBody(text)}</p>`;
+    const replyBtn = document.createElement('button');
+    replyBtn.type = 'button';
+    replyBtn.className = 'comment-reply-btn';
+    replyBtn.dataset.postId = String(pid);
+    replyBtn.dataset.commentId = String(data.comment_id);
+    replyBtn.dataset.username = data.username || '';
+    replyBtn.textContent = 'Ответить';
+    content.appendChild(replyBtn);
+
+    el.insertAdjacentHTML('afterbegin', avatarHtml);
+    el.appendChild(content);
+    return el;
+}
+
+function repliesToggleLabel(count) {
+    const word = pluralize(count, ['ответ', 'ответа', 'ответов']);
+    return `Посмотреть ещё ${count} ${word}`;
+}
+
+function expandRepliesToggle(btn) {
+    const wrap = btn.closest('.comment-replies');
+    if (!wrap) return;
+    const more = wrap.querySelector('.comment-replies-more');
+    if (more) {
+        more.hidden = false;
+        more.removeAttribute('hidden');
+    }
+    btn.remove();
+}
+
+function syncRepliesCollapse(repliesWrap) {
+    if (!repliesWrap) return;
+
+    let moreBlock = repliesWrap.querySelector(':scope > .comment-replies-more');
+    let toggle = repliesWrap.querySelector(':scope > .comment-replies-toggle');
+
+    const directComments = Array.from(repliesWrap.children).filter(
+        (node) => node.classList.contains('comment'),
+    );
+
+    if (directComments.length <= 1) {
+        if (toggle) toggle.remove();
+        if (moreBlock && moreBlock.children.length === 0) moreBlock.remove();
+        return;
+    }
+
+    if (!moreBlock) {
+        moreBlock = document.createElement('div');
+        moreBlock.className = 'comment-replies-more';
+        moreBlock.hidden = true;
+        repliesWrap.appendChild(moreBlock);
+    }
+
+    directComments.slice(1).forEach((node) => moreBlock.appendChild(node));
+
+    const extra = moreBlock.querySelectorAll('.comment').length;
+    if (extra <= 0) {
+        moreBlock.remove();
+        if (toggle) toggle.remove();
+        return;
+    }
+
+    if (!toggle) {
+        toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'comment-replies-toggle';
+        toggle.addEventListener('click', () => expandRepliesToggle(toggle));
+        repliesWrap.appendChild(toggle);
+    }
+    toggle.textContent = repliesToggleLabel(extra);
+    toggle.hidden = false;
+}
+
+function findThreadRootForReply(commentEl) {
+    const wrap = commentEl.closest('.comment-replies');
+    if (wrap) {
+        const root = wrap.previousElementSibling;
+        if (root?.classList?.contains('comment')) return root;
+    }
+    if (!commentEl.classList.contains('comment--reply')) {
+        return commentEl;
+    }
+    return null;
+}
+
+function getOrCreateRepliesWrap(rootEl) {
+    let wrap = rootEl.nextElementSibling;
+    if (!wrap || !wrap.classList.contains('comment-replies')) {
+        wrap = document.createElement('div');
+        wrap.className = 'comment-replies';
+        rootEl.insertAdjacentElement('afterend', wrap);
+    }
+    return wrap;
+}
+
+function appendCommentToList(list, el, parentId) {
+    if (!parentId) {
+        list.appendChild(el);
+        syncCommentsListTrim(list);
+        return;
+    }
+
+    const parentEl = document.getElementById('comment-' + parentId);
+    if (!parentEl) {
+        list.appendChild(el);
+        return;
+    }
+
+    const threadRoot = findThreadRootForReply(parentEl) || parentEl;
+    const repliesWrap = getOrCreateRepliesWrap(threadRoot);
+
+    const moreBlock = repliesWrap.querySelector(':scope > .comment-replies-more');
+    if (moreBlock) {
+        moreBlock.appendChild(el);
+        const extra = moreBlock.querySelectorAll(':scope > .comment').length;
+        const toggle = repliesWrap.querySelector(':scope > .comment-replies-toggle');
+        if (toggle) toggle.textContent = repliesToggleLabel(extra);
+        return;
+    }
+
+    const visibleReplies = repliesWrap.querySelectorAll(':scope > .comment.comment--reply');
+    if (visibleReplies.length === 0) {
+        repliesWrap.appendChild(el);
+        return;
+    }
+
+    if (visibleReplies.length === 1) {
+        repliesWrap.appendChild(el);
+        syncRepliesCollapse(repliesWrap);
+        return;
+    }
+
+    let more = repliesWrap.querySelector(':scope > .comment-replies-more');
+    if (!more) {
+        more = document.createElement('div');
+        more.className = 'comment-replies-more';
+        more.hidden = true;
+        repliesWrap.appendChild(more);
+    }
+    more.appendChild(el);
+    syncRepliesCollapse(repliesWrap);
+}
+
+function initRepliesCollapse(root) {
+    (root || document).querySelectorAll('.comment-replies').forEach((wrap) => {
+        if (!wrap.querySelector(':scope > .comment-replies-more') && !wrap.querySelector(':scope > .comment-replies-toggle')) {
+            syncRepliesCollapse(wrap);
+        }
+    });
+}
+
+function startReply(postId, commentId, username) {
+    const form = findCommentForm(postId);
+    if (!form) return;
+
+    const parentInput = form.querySelector('.comment-parent-id');
+    const banner = form.querySelector('.comment-reply-banner');
+    const bannerText = form.querySelector('.comment-reply-banner-text');
+    const input = form.querySelector('.comment-input');
+    const label = username ? `Ответ @${username}` : 'Ответ на комментарий';
+
+    if (parentInput) parentInput.value = String(commentId);
+    if (banner) {
+        banner.hidden = false;
+        banner.removeAttribute('hidden');
+    }
+    if (bannerText) {
+        bannerText.textContent = label;
+    } else if (banner) {
+        banner.dataset.replyLabel = label;
+    }
+    if (input) {
+        input.placeholder = `${label}…`;
+        input.focus();
+    }
+    form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function cancelReply(form) {
+    if (!form) return;
+    const parentInput = form.querySelector('.comment-parent-id');
+    const banner = form.querySelector('.comment-reply-banner');
+    const bannerText = form.querySelector('.comment-reply-banner-text');
+    const input = form.querySelector('.comment-input');
+    if (parentInput) parentInput.value = '';
+    if (banner) {
+        banner.hidden = true;
+        banner.setAttribute('hidden', '');
+    }
+    if (bannerText) bannerText.textContent = '';
+    if (input) input.placeholder = 'Напишите комментарий…';
+}
+
+function submitComment(event) {
+    event.preventDefault();
+    const form = event.target.closest('form') || event.target;
+    const input = form.querySelector('.comment-input');
+    const text = input?.value.trim();
+    const submitBtn = form.querySelector('.comment-submit');
+    const postId = form.dataset.postId;
+    if (!text || !postId) return false;
+    if (text.length > COMMENT_MAX_LENGTH) {
+        showNotification(`Комментарий не длиннее ${COMMENT_MAX_LENGTH} символов`, 'error');
+        return false;
+    }
+
+    submitBtn.disabled = true;
+
+    const body = new URLSearchParams({ text });
+    const parentId = form.querySelector('.comment-parent-id')?.value;
+    if (parentId) body.set('parent_id', parentId);
+
+    fetch(`/post/${postId}/comment/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken'),
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body,
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            data.post_id = postId;
+            const el = buildCommentElement(data, data.text || text, postId);
+            const list = form.closest('.post-comments')?.querySelector('.comments-list')
+                || form.closest('.profile-ig-modal-inner')?.querySelector('.comments-list');
+            if (list) {
+                appendCommentToList(list, el, data.parent_id);
+            }
+            input.value = '';
+            cancelReply(form);
+
+            incrementStatValue(postId, 'comments-count');
+            if (list) syncCommentsListTrim(list);
+        } else if (data.error) {
+            showNotification(data.error, 'error');
+        }
+        submitBtn.disabled = false;
+    })
+    .catch(() => {
+        showNotification('Ошибка отправки', 'error');
+        submitBtn.disabled = false;
+    });
+    return false;
+}
+
+function focusComment(postId) {
+    const form = findCommentForm(postId);
+    const input = form?.querySelector('.comment-input');
+    if (input) {
+        cancelReply(form);
+        input.focus();
+    }
+}
+
+function profileSubmitComment(event, postId) {
+    const form = event.target.closest('form') || event.target;
+    if (!form.dataset.postId) form.dataset.postId = String(postId);
+    return submitComment(event);
+}
+
+document.addEventListener('click', (e) => {
+    const moreBtn = e.target.closest('.comments-list-more-toggle');
+    if (moreBtn) {
+        e.preventDefault();
+        expandCommentsMore(moreBtn);
+        return;
+    }
+
+    const toggleBtn = e.target.closest('.comment-replies-toggle');
+    if (toggleBtn) {
+        e.preventDefault();
+        expandRepliesToggle(toggleBtn);
+        return;
+    }
+
+    const replyBtn = e.target.closest('.comment-reply-btn');
+    if (!replyBtn) return;
+    e.preventDefault();
+    const postId = replyBtn.dataset.postId;
+    const commentId = replyBtn.dataset.commentId;
+    const username = replyBtn.dataset.username || '';
+    if (postId && commentId) {
+        startReply(postId, commentId, username);
+    }
+});
+
+document.addEventListener('keydown', (e) => {
+    const input = e.target.closest('textarea.comment-input');
+    if (!input) return;
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        input.closest('form')?.requestSubmit();
+    }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    initCommentsListTrim();
+    initRepliesCollapse();
+});
+</script>

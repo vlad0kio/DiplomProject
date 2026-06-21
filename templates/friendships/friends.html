@@ -1,0 +1,141 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Друзья — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="woody-page">
+    <div class="woody-page-header">
+        <h1>Друзья</h1>
+        <p>Заявки и список ваших друзей</p>
+    </div>
+
+    <div class="woody-page-grid">
+        <div>
+            {% if incoming_requests %}
+            <div class="woody-panel" style="margin-bottom: 24px;">
+                <h2 class="woody-section-title">Входящие заявки ({{ incoming_requests|length }})</h2>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    {% for request in incoming_requests %}
+                    <div class="woody-request-row">
+                        <a href="{% url 'profile' request.from_user.username %}" class="woody-request-user">
+                            <div class="woody-avatar woody-avatar-md">
+                                {% if request.from_user.profile.avatar %}
+                                <img src="{{ request.from_user.profile.avatar.url }}" alt="">
+                                {% else %}
+                                {{ request.from_user.username|first|upper }}
+                                {% endif %}
+                            </div>
+                            <div>
+                                <strong>{{ request.from_user.username }}</strong>
+                                <span>{{ request.created_at|timesince }} назад</span>
+                            </div>
+                        </a>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" class="woody-btn woody-btn-sm woody-btn-success"
+                                    onclick="acceptFriendRequest({{ request.id }})">Принять</button>
+                            <button type="button" class="woody-btn woody-btn-sm woody-btn-danger"
+                                    onclick="rejectFriendRequest({{ request.id }})">Отклонить</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="woody-panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+                    <h2 class="woody-section-title" style="margin: 0;">Мои друзья ({{ friends|length }})</h2>
+                    <a href="{% url 'search_friends' %}" class="woody-btn woody-btn-primary woody-btn-sm">Найти мастеров</a>
+                </div>
+
+                {% if friends %}
+                <div class="woody-friends-grid">
+                    {% for friend in friends %}
+                    <div class="woody-user-card">
+                        <div class="woody-avatar woody-avatar-lg" style="margin: 0 auto;">
+                            {% if friend.profile.avatar %}
+                            <img src="{{ friend.profile.avatar.url }}" alt="">
+                            {% else %}
+                            {{ friend.username|first|upper }}
+                            {% endif %}
+                        </div>
+                        <h3><a href="{% url 'profile' friend.username %}">{{ friend.username }}</a></h3>
+                        {% if friend.first_name or friend.last_name %}
+                        <p>{{ friend.first_name }} {{ friend.last_name }}</p>
+                        {% else %}
+                        <p>&nbsp;</p>
+                        {% endif %}
+                        <div class="woody-user-card-actions">
+                            <a href="{% url 'profile' friend.username %}" class="woody-btn woody-btn-sm woody-btn-ghost">Профиль</a>
+                            <a href="{% url 'conversation' friend.id %}" class="woody-btn woody-btn-sm woody-btn-primary">Написать</a>
+                            <button type="button" class="woody-btn woody-btn-sm woody-btn-danger"
+                                    onclick="removeFriend({{ friend.id }})">Удалить</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="woody-empty">
+                    <h3>Пока нет друзей</h3>
+                    <p>Найдите мастеров и отправьте заявку в друзья</p>
+                    <a href="{% url 'search_friends' %}" class="woody-btn woody-btn-primary">Найти мастеров</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <aside>
+            <div class="woody-panel" style="margin-bottom: 20px;">
+                <h3 class="woody-section-title">Статистика</h3>
+                <div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">Друзей</span>
+                        <strong>{{ friends|length }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">Входящих заявок</span>
+                        <strong>{{ incoming_requests|length }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">Исходящих заявок</span>
+                        <strong>{{ outgoing_requests|length }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            {% if outgoing_requests %}
+            <div class="woody-panel" style="margin-bottom: 20px;">
+                <h3 class="woody-section-title">Исходящие заявки</h3>
+                {% for request in outgoing_requests %}
+                <div class="woody-request-row" style="margin-bottom: 8px;">
+                    <a href="{% url 'profile' request.to_user.username %}" class="woody-request-user">
+                        <div class="woody-avatar woody-avatar-sm">
+                            {% if request.to_user.profile.avatar %}
+                            <img src="{{ request.to_user.profile.avatar.url }}" alt="">
+                            {% else %}
+                            {{ request.to_user.username|first|upper }}
+                            {% endif %}
+                        </div>
+                        <div>
+                            <strong>{{ request.to_user.username }}</strong>
+                            <span>{{ request.created_at|timesince }} назад</span>
+                        </div>
+                    </a>
+                    <button type="button" class="woody-btn woody-btn-sm woody-btn-ghost"
+                            onclick="cancelFriendRequest({{ request.to_user.id }}, this)">Отменить</button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="woody-panel">
+                <h3 class="woody-section-title">Поиск</h3>
+                <form method="get" action="{% url 'search_friends' %}" class="woody-search-bar" style="margin-bottom: 0;">
+                    <input type="text" name="q" class="woody-input" placeholder="Имя или логин">
+                    <button type="submit" class="woody-btn woody-btn-primary">Найти</button>
+                </form>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

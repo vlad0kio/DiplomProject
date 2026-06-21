@@ -1,0 +1,98 @@
+{% extends 'base_guest.html' %}
+
+
+
+{% block title %}Регистрация — {{ site_name }}{% endblock %}
+
+
+
+{% block content %}
+
+<div class="woody-auth-wrap" style="max-width: 460px;">
+
+    <div class="woody-panel woody-auth-card">
+
+        <div class="woody-auth-brand">
+
+            <span class="logo-icon">{% include 'partials/woody_logo_icon.html' %}</span>
+
+            <h1>Создать аккаунт</h1>
+
+            <p>{{ site_name }}</p>
+
+        </div>
+
+
+
+        {% if error %}
+        <div class="woody-inline-notice woody-inline-notice--error">{{ error }}</div>
+        {% endif %}
+
+
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            <div class="woody-form-group">
+
+                <label for="username">Имя пользователя</label>
+
+                <input type="text" id="username" name="username" class="woody-input" required
+
+                       value="{{ form.username|default:'' }}" autocomplete="username">
+
+            </div>
+
+            <div class="woody-form-group">
+
+                <label for="email">Email</label>
+
+                <input type="email" id="email" name="email" class="woody-input" required
+
+                       value="{{ form.email|default:'' }}" autocomplete="email">
+
+            </div>
+
+            <div class="woody-form-group">
+
+                <label for="password1">Пароль</label>
+
+                <input type="password" id="password1" name="password1" class="woody-input" minlength="8" required
+
+                       value="{{ form.password1|default:'' }}" autocomplete="new-password">
+
+                <p class="woody-form-hint">Минимум 8 символов</p>
+
+            </div>
+
+            <div class="woody-form-group">
+
+                <label for="password2">Подтверждение пароля</label>
+
+                <input type="password" id="password2" name="password2" class="woody-input" required
+
+                       value="{{ form.password2|default:'' }}" autocomplete="new-password">
+
+            </div>
+
+            <button type="submit" class="woody-btn woody-btn-primary woody-btn-block">Зарегистрироваться</button>
+
+        </form>
+
+
+
+        <div class="woody-auth-footer">
+
+            <p>Уже есть аккаунт?</p>
+
+            <a href="{% url 'login' %}" class="woody-btn woody-btn-ghost woody-btn-block">Войти</a>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+

@@ -1,0 +1,21 @@
+<div class="share-to-message-modal" id="shareToMessageModal" hidden aria-hidden="true">
+    <div class="share-to-message-modal__backdrop" data-share-modal-close></div>
+    <div class="share-to-message-modal__panel" role="dialog" aria-labelledby="shareToMessageTitle">
+        <div class="share-to-message-modal__head">
+            <h3 id="shareToMessageTitle">Поделиться в сообщении</h3>
+            <button type="button" class="share-to-message-modal__close" data-share-modal-close aria-label="Закрыть">×</button>
+        </div>
+        <div class="share-to-message-modal__body">
+            <textarea class="woody-input share-to-message-modal__caption" id="shareToMessageCaption"
+                      rows="2" maxlength="500" placeholder="Добавьте комментарий (необязательно)…"></textarea>
+            <div class="share-to-message-recipients" id="shareToMessageRecipients">
+                <p class="share-to-message-empty">Загрузка…</p>
+            </div>
+        </div>
+        <div class="share-to-message-modal__footer">
+            <button type="button" class="share-to-message-modal__link" id="shareToMessageCopyLink" hidden>
+                Скопировать ссылку
+            </button>
+        </div>
+    </div>
+</div>

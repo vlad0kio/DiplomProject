@@ -1,0 +1,15 @@
+<script>
+(function() {
+    const typeSelect = document.getElementById('event_type');
+    const locationField = document.getElementById('locationField');
+    if (!typeSelect || !locationField) return;
+    const locationInput = locationField.querySelector('input');
+    function toggleLocation() {
+        const online = typeSelect.value === 'online';
+        locationField.style.display = online ? 'none' : '';
+        if (locationInput) locationInput.required = !online;
+    }
+    typeSelect.addEventListener('change', toggleLocation);
+    toggleLocation();
+})();
+</script>

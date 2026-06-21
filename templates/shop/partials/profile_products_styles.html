@@ -1,0 +1,124 @@
+.profile-products-section {
+    margin: 24px 0;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.profile-products-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.profile-products-head h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.profile-products-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+.profile-product-cell {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    text-decoration: none;
+    color: inherit;
+    background: var(--bg-white);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.profile-product-cell:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+}
+
+.profile-product-cell-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    max-height: 220px;
+    overflow: hidden;
+    background: #111;
+    flex-shrink: 0;
+}
+
+.profile-product-cell-media img {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.profile-product-cell-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    background: var(--bg-elevated);
+}
+
+.profile-product-cell-body {
+    padding: 10px;
+    min-width: 0;
+}
+
+.profile-product-cell-body strong {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.profile-product-cell-body span {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.profile-products-more {
+    margin-top: 16px;
+    text-align: center;
+}
+
+.profile-products-more a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-elevated);
+    color: var(--primary-dark);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.profile-products-more a:hover {
+    background: var(--primary-light);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+@media (max-width: 520px) {
+    .profile-products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

@@ -1,0 +1,5 @@
+{% if product.price is not None %}
+<span class="product-price-value">{{ product.display_price }}</span>
+{% else %}
+<span class="product-price-value product-price-value--muted">Цена по запросу</span>
+{% endif %}

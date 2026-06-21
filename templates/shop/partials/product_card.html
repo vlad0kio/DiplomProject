@@ -1,0 +1,56 @@
+<article class="product-card" data-product-id="{{ product.id }}">
+    <header class="product-card__head">
+        <a href="{% url 'profile' product.seller.username %}" class="product-card__seller">
+            {% include 'partials/user_avatar.html' with avatar_user=product.seller size_class='woody-avatar-sm' extra_class='product-card__avatar' %}
+            <div>
+                <strong>{{ product.seller.username }}</strong>
+                {% if product.seller.profile.shop_name %}
+                <span class="product-card__shop">{{ product.seller.profile.shop_name }}</span>
+                {% endif %}
+            </div>
+        </a>
+        <div class="product-card__head-actions">
+            <time class="product-card__time">{{ product.created_at|timesince }} назад</time>
+            {% if user.is_authenticated %}
+            <button type="button" class="product-card__share-btn" title="Поделиться в сообщении"
+                    onclick="event.stopPropagation(); shareProduct({{ product.id }})" aria-label="Поделиться">↗</button>
+            {% if user.id != product.seller_id %}
+            {% include 'partials/report_flag_btn.html' with report_type='product' target_id=product.id stop_propagation=True %}
+            {% endif %}
+            {% endif %}
+        </div>
+    </header>
+
+    <a href="{% url 'product_detail' product.id %}" class="product-card__body">
+        {% with images=product.get_images %}
+        {% if images %}
+        <div class="product-card__media">
+            {% with first=images.0 %}
+            {% if first.image %}
+            <img src="{{ first.image.url }}" alt="" loading="lazy">
+            {% endif %}
+            {% endwith %}
+            {% if images|length > 1 %}
+            <span class="product-card__multi" aria-hidden="true">⊞ {{ images|length }}</span>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% endwith %}
+        <div class="product-card__info">
+            <h2 class="product-card__title">{{ product.title }}</h2>
+            {% if product.description %}
+            <p class="product-card__desc">{{ product.description|truncatechars:160 }}</p>
+            {% endif %}
+            <div class="product-card__meta">
+                <span class="product-card__price">{% include 'shop/partials/product_price.html' %}</span>
+                {% if product.reviews_count %}
+                <span class="product-card__rating" title="Средняя оценка">
+                    ★ {{ product.avg_rating|floatformat:1 }} · {{ product.reviews_count }}
+                </span>
+                {% else %}
+                <span class="product-card__rating product-card__rating--empty">Нет отзывов</span>
+                {% endif %}
+            </div>
+        </div>
+    </a>
+</article>

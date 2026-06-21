@@ -1,0 +1,88 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}{{ form_title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+{% include 'shop/partials/product_styles.html' %}
+.product-form-card { max-width: 560px; margin: 0 auto; padding: 24px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="feed-page product-form-page">
+<div class="feed-page-wrap">
+<div class="feed-container">
+
+    <a href="{% url 'product_feed' %}" class="woody-back-link">
+        <span class="woody-back-link__arrow" aria-hidden="true">←</span>
+        К товарам
+    </a>
+
+    <div class="woody-panel product-form-card">
+        <h1>{{ form_title }}</h1>
+        <form method="post" enctype="multipart/form-data" id="productForm">
+            {% csrf_token %}
+
+            <div class="product-form-field">
+                <label for="title">Название *</label>
+                <input type="text" id="title" name="title" class="woody-input" maxlength="200" required
+                       value="{% if product %}{{ product.title }}{% endif %}">
+            </div>
+
+            <div class="product-form-field">
+                <label for="description">Описание</label>
+                <textarea id="description" name="description" class="woody-input" rows="5" maxlength="5000">{% if product %}{{ product.description }}{% endif %}</textarea>
+            </div>
+
+            <div class="product-form-field">
+                <label>Цена</label>
+                <div class="product-price-row">
+                    <input type="text" id="price" name="price" class="woody-input" inputmode="decimal" placeholder="Сумма"
+                           value="{% if product and product.price is not None %}{{ product.price }}{% endif %}">
+                    <select name="currency" class="woody-input product-currency-select" aria-label="Валюта">
+                        {% for code, label in currency_choices %}
+                        <option value="{{ code }}" {% if selected_currency == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <p class="product-form-hint">Оставьте сумму пустой, если цена по запросу</p>
+            </div>
+
+            <div class="product-form-field">
+                <label>Фото (до 8 шт.)</label>
+                <input type="file" id="productImagesInput" name="images" class="product-file-input"
+                       accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+
+                <div class="product-file-zone" id="productFileZone" role="button" tabindex="0" aria-label="Выбрать фото">
+                    <span class="product-file-zone__icon" aria-hidden="true">📷</span>
+                    <p class="product-file-zone__text">Перетащите сюда или выберите файлы</p>
+                    <p class="product-file-zone__hint">JPEG, PNG, WebP, GIF · до 10 МБ каждый</p>
+                    <label for="productImagesInput" class="product-file-zone__btn" id="productFilePickBtn">Выбрать фото</label>
+                </div>
+                <p class="product-file-names" id="productFileNames">Файлы не выбраны</p>
+                <div class="product-photos-preview" id="productPhotosPreview" hidden></div>
+            </div>
+
+            {% if product %}
+            <label class="product-form-check">
+                <input type="checkbox" name="is_active" value="1" {% if product.is_active %}checked{% endif %}>
+                Товар виден в ленте
+            </label>
+            {% endif %}
+
+            <div class="product-form-actions">
+                <button type="submit" class="woody-btn woody-btn-primary">{{ submit_label }}</button>
+                <a href="{% if product %}{% url 'product_detail' product.id %}{% else %}{% url 'product_feed' %}{% endif %}" class="woody-btn woody-btn-ghost">Отмена</a>
+            </div>
+        </form>
+    </div>
+
+</div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% include 'shop/partials/product_form.js.html' %}
+{% endblock %}

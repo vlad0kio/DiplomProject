@@ -1,0 +1,95 @@
+{% extends 'moderation/base.html' %}
+
+{% block title %}Модерация — {{ site_name }}{% endblock %}
+
+{% block mod_content %}
+<div class="moderation-page">
+    <div class="moderation-header">
+        <h1>Жалобы пользователей</h1>
+        <p style="margin:0;color:var(--text-muted);font-size:0.92rem;">
+            Рассмотрение жалоб на посты, профили и товары
+        </p>
+    </div>
+
+    <div class="moderation-stats">
+        <div class="moderation-stat">
+            <strong>{{ stats.pending }}</strong>
+            <span>На рассмотрении</span>
+        </div>
+        <div class="moderation-stat">
+            <strong>{{ stats.resolved }}</strong>
+            <span>Решено</span>
+        </div>
+        <div class="moderation-stat">
+            <strong>{{ stats.dismissed }}</strong>
+            <span>Отклонено</span>
+        </div>
+    </div>
+
+    <div class="moderation-filters">
+        <a href="{% url 'moderation_dashboard' %}?status=pending"
+           class="{% if status_filter == 'pending' %}is-active{% endif %}">На рассмотрении</a>
+        <a href="{% url 'moderation_dashboard' %}?status=resolved"
+           class="{% if status_filter == 'resolved' %}is-active{% endif %}">Решённые</a>
+        <a href="{% url 'moderation_dashboard' %}?status=dismissed"
+           class="{% if status_filter == 'dismissed' %}is-active{% endif %}">Отклонённые</a>
+        <a href="{% url 'moderation_dashboard' %}?status=all"
+           class="{% if status_filter == 'all' %}is-active{% endif %}">Все</a>
+    </div>
+
+    {% if reports %}
+    <div class="moderation-list">
+        {% for report in reports %}
+        <article class="moderation-card">
+            <div class="moderation-card__top">
+                <span class="moderation-card__type">{{ report.get_report_type_display }}</span>
+                <span class="moderation-card__status moderation-card__status--{{ report.status }}">
+                    {{ report.get_status_display }}
+                </span>
+            </div>
+            <h2 class="moderation-card__title">
+                {% if report.target_summary.url and report.target_summary.exists %}
+                <a href="{{ report.target_summary.url }}">{{ report.target_summary.title }}</a>
+                {% else %}
+                {{ report.target_summary.title }}
+                {% endif %}
+            </h2>
+            <p class="moderation-card__meta">
+                {{ report.target_summary.subtitle }} ·
+                Жалоба от @{{ report.reporter.username }} ·
+                {{ report.get_reason_display }} ·
+                {{ report.created_at|timesince }} назад
+            </p>
+            {% if report.details %}
+            <p class="moderation-card__meta" style="margin-top:-6px;">«{{ report.details|truncatechars:200 }}»</p>
+            {% endif %}
+            <div class="moderation-card__actions">
+                <a href="{% url 'moderation_report_detail' report.id %}" class="woody-btn woody-btn-ghost woody-btn-sm">
+                    Подробнее
+                </a>
+                {% if report.status == 'pending' %}
+                <form method="post" action="{% url 'moderation_report_action' report.id %}" style="display:inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="dismiss">
+                    <button type="submit" class="woody-btn woody-btn-ghost woody-btn-sm">Отклонить</button>
+                </form>
+                <form method="post" action="{% url 'moderation_report_action' report.id %}" style="display:inline;"
+                      onsubmit="return confirm('Удалить или скрыть объект жалобы?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete_content">
+                    <button type="submit" class="woody-btn woody-btn-sm" style="background:var(--danger-color,#c0392b);color:#fff;border:none;">
+                        {% if report.report_type == 'profile' %}Заблокировать{% elif report.report_type == 'product' %}Скрыть товар{% else %}Удалить пост{% endif %}
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="moderation-empty">
+        <p>Нет жалоб в этой категории.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

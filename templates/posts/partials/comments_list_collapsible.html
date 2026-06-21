@@ -1,0 +1,9 @@
+<div class="comments-list">
+    {% for comment in post.comment_threads %}
+        {% include 'posts/partials/comment_item.html' with comment=comment post=post %}
+    {% empty %}
+        {% for comment in post.recent_comments %}
+            {% include 'posts/partials/comment_item.html' with comment=comment post=post %}
+        {% endfor %}
+    {% endfor %}
+</div>

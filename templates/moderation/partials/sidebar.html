@@ -1,0 +1,59 @@
+<aside class="mod-sidebar" aria-label="Навигация модерации">
+    <div class="mod-sidebar__brand">
+        <span class="mod-sidebar__title">Модерация</span>
+        <span class="mod-sidebar__subtitle">Панель администратора</span>
+    </div>
+
+    <nav class="mod-sidebar__nav">
+        <div class="mod-sidebar__group">
+            <span class="mod-sidebar__group-label">Контент</span>
+            <a href="{% url 'moderation_dashboard' %}"
+               class="mod-sidebar__link {% if mod_section == 'reports' %}is-active{% endif %}">
+                <span>Жалобы</span>
+                {% if mod_nav.reports_pending %}
+                <span class="mod-sidebar__badge">{{ mod_nav.reports_pending }}</span>
+                {% endif %}
+            </a>
+        </div>
+
+        <div class="mod-sidebar__group">
+            <span class="mod-sidebar__group-label">Фестивали</span>
+            <a href="{% url 'moderation_festivals' %}"
+               class="mod-sidebar__link {% if mod_section == 'festivals' %}is-active{% endif %}">
+                Список фестивалей
+            </a>
+            <a href="{% url 'moderation_festival_create' %}"
+               class="mod-sidebar__link {% if mod_section == 'festival_create' %}is-active{% endif %}">
+                Создать фестиваль
+            </a>
+            <a href="{% url 'moderation_festival_proposals' %}"
+               class="mod-sidebar__link {% if mod_section == 'proposals' %}is-active{% endif %}">
+                <span>Предложения</span>
+                {% if mod_nav.proposals_pending %}
+                <span class="mod-sidebar__badge mod-sidebar__badge--accent">{{ mod_nav.proposals_pending }}</span>
+                {% endif %}
+            </a>
+        </div>
+
+        <div class="mod-sidebar__group">
+            <span class="mod-sidebar__group-label">Сервис</span>
+            <a href="{% url 'support_staff_list' %}"
+               class="mod-sidebar__link {% if mod_section == 'support' %}is-active{% endif %}">
+                <span>Техподдержка</span>
+                {% if mod_nav.support_unread %}
+                <span class="mod-sidebar__badge">{{ mod_nav.support_unread }}</span>
+                {% endif %}
+            </a>
+            {% if can_manage_moderators %}
+            <a href="{% url 'moderation_moderators' %}"
+               class="mod-sidebar__link {% if mod_section == 'moderators' %}is-active{% endif %}">
+                Модераторы
+            </a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <div class="mod-sidebar__footer">
+        <a href="{% url 'feed' %}" class="mod-sidebar__back">← На сайт</a>
+    </div>
+</aside>

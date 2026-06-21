@@ -1,0 +1,11 @@
+<div class="woody-message {% if message.sender_is_guest %}woody-message-own{% else %}woody-message-other{% endif %}"
+     data-message-id="{{ message.id }}">
+    <div class="woody-message-inner">
+        <div class="woody-message-bubble">
+            <p class="woody-message-text">{{ message.text|linebreaksbr }}</p>
+            <div class="woody-message-meta">
+                <span class="woody-message-time">{{ message.created_at|date:"H:i" }}</span>
+            </div>
+        </div>
+    </div>
+</div>
