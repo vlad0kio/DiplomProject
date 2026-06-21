@@ -13,6 +13,7 @@ services:
     name: woody
     runtime: python
     plan: free
+    rootDir: .
     buildCommand: './build.sh'
     startCommand: 'gunicorn woody.wsgi:application --bind 0.0.0.0:$PORT'
     envVars:
